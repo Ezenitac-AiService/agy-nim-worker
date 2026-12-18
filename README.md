@@ -112,6 +112,7 @@ agy mcp list
 
 ## 5. 상세 문서
 
+- **훈련생 5분 실습 치트시트 (`nim` · `groq` · `team_gpu`)**: [docs/CLASSROOM_QUICKSTART.md](docs/CLASSROOM_QUICKSTART.md)
 - **전체 프로젝트 최종 결과 보고서 (`001`–`007` 종합)**: [docs/FINAL_PROJECT_REPORT.md](docs/FINAL_PROJECT_REPORT.md)
 - **프로젝트 아키텍처 및 보안 설계**: [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md)
 - **검토·검증·분석 및 모델 벤치마크 종합**: [docs/VERIFICATION_AND_AUDIT.md](docs/VERIFICATION_AND_AUDIT.md)
