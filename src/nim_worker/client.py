@@ -52,16 +52,18 @@ def _parse_retry_after(headers: Any) -> float | None:
 
 def _request_json(
     url: str,
-    api_key: str,
+    api_key: str | None,
     method: str,
     payload: dict[str, Any] | None,
     timeout_seconds: float,
 ) -> tuple[int, dict[str, Any]]:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {
-        "Authorization": f"Bearer {api_key}",
         "Accept": "application/json",
+        "User-Agent": "agy-nim-worker/0.2",
     }
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     if data is not None:
         headers["Content-Type"] = "application/json"
 
@@ -72,7 +74,7 @@ def _request_json(
         return int(resp.status), parsed
 
 
-def list_models(cfg: WorkerConfig, api_key: str) -> tuple[list[str], int]:
+def list_models(cfg: WorkerConfig, api_key: str | None) -> tuple[list[str], int]:
     """Query GET /v1/models and return model IDs and HTTP status."""
     url = f"{cfg.base_url}/models"
     acquire_call_slot(cfg.state_dir / "throttle.lock", cfg.min_interval_seconds)
@@ -94,23 +96,26 @@ def list_models(cfg: WorkerConfig, api_key: str) -> tuple[list[str], int]:
 
 def chat_completion(
     cfg: WorkerConfig,
-    api_key: str,
+    api_key: str | None,
     messages: list[dict[str, str]],
     reasoning_effort: str | None = None,
     enable_thinking: bool | None = None,
     temperature: float = 0.2,
     max_tokens: int = 4096,
 ) -> ChatResult:
-    """Call POST /v1/chat/completions with retry/backoff and 400 reasoning fallback."""
+    """Call POST /v1/chat/completions with retry/backoff, max_tokens_cap, and 400 fallback."""
     if not cfg.model:
         raise NimClientError("No NIM model configured")
 
+    effective_max_tokens = (
+        min(max_tokens, cfg.max_tokens_cap) if cfg.max_tokens_cap is not None else max_tokens
+    )
     url = f"{cfg.base_url}/chat/completions"
     payload: dict[str, Any] = {
         "model": cfg.model,
         "messages": messages,
         "temperature": temperature,
-        "max_tokens": max_tokens,
+        "max_tokens": effective_max_tokens,
         "stream": False,
     }
     if reasoning_effort:
@@ -157,6 +162,17 @@ def chat_completion(
                 payload.pop("chat_template_kwargs", None)
                 used_reasoning_fallback = True
                 continue
+
+            if exc.code == 413:
+                raise NimClientError(
+                    mask_secrets(
+                        f"HTTP 413 payload/TPM limit exceeded (effective max_tokens={effective_max_tokens}); "
+                        f"reduce context_files or lower profile max_tokens_cap: {body[:160]}",
+                        [api_key],
+                    ),
+                    http_status=413,
+                    retries=retries,
+                ) from exc
 
             if exc.code in {429, 500, 502, 503, 504} and retries < cfg.max_http_retries:
                 retry_after = _parse_retry_after(exc.headers)

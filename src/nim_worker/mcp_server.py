@@ -1,12 +1,13 @@
-"""Standalone stdio MCP server exposing nim_status, nim_ask, and nim_tdd_green."""
+"""Standalone stdio MCP server exposing nim_status, nim_ask, nim_tdd_green, and nim_tdd_batch."""
 
 from __future__ import annotations
 
 import json
 import logging
 import sys
+from typing import Any
 
-from nim_worker.core import run_ask, run_status, run_tdd_green
+from nim_worker.core import run_ask, run_status, run_tdd_batch, run_tdd_green
 
 # Strictly route all logging to stderr so stdout remains pure JSON-RPC.
 logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
@@ -20,9 +21,9 @@ mcp = _ServerClass("nim-worker")
 
 
 @mcp.tool()
-def nim_status(model: str | None = None) -> str:
-    """Check NVIDIA NIM endpoint reachability, credential status/0600 permissions, and model count."""
-    return json.dumps(run_status(model=model, interface="mcp"), ensure_ascii=False)
+def nim_status(model: str | None = None, profile: str | None = None) -> str:
+    """Check endpoint reachability, credential status/0600 permissions, and model count."""
+    return json.dumps(run_status(model=model, profile=profile, interface="mcp"), ensure_ascii=False)
 
 
 @mcp.tool()
@@ -33,8 +34,9 @@ def nim_ask(
     output_path: str | None = None,
     model: str | None = None,
     reasoning_effort: str | None = None,
+    profile: str | None = None,
 ) -> str:
-    """Send prompt + safe context_files to NIM, writing directly to output_path when provided."""
+    """Send prompt + safe context_files to worker endpoint, writing directly to output_path when provided."""
     return json.dumps(
         run_ask(
             prompt=prompt,
@@ -43,6 +45,7 @@ def nim_ask(
             output_path=output_path,
             model=model,
             reasoning_effort=reasoning_effort,
+            profile=profile,
             interface="mcp",
         ),
         ensure_ascii=False,
@@ -60,8 +63,9 @@ def nim_tdd_green(
     max_tokens: int = 4096,
     model: str | None = None,
     reasoning_effort: str | None = None,
+    profile: str | None = None,
 ) -> str:
-    """Run autonomous TDD Green loop (up to 3 iterations) to make failing tests pass."""
+    """Run autonomous TDD Green loop (up to 3 iterations) with SHA-256 test integrity & <=1KB summary."""
     return json.dumps(
         run_tdd_green(
             task_spec=task_spec,
@@ -72,6 +76,33 @@ def nim_tdd_green(
             context_files=context_files,
             max_tokens=max_tokens,
             model=model,
+            reasoning_effort=reasoning_effort,
+            profile=profile,
+            interface="mcp",
+        ),
+        ensure_ascii=False,
+    )
+
+
+@mcp.tool()
+def nim_tdd_batch(
+    tasks: list[dict[str, Any]],
+    repo_root: str,
+    fail_fast: bool = False,
+    batch_timeout_seconds: float = 180.0,
+    model: str | None = None,
+    profile: str | None = None,
+    reasoning_effort: str | None = None,
+) -> str:
+    """Run 1-10 TDD Green tasks in one batch call (default 180s 5-min-cache-TTL-safe timeout, <=1KB/task summary)."""
+    return json.dumps(
+        run_tdd_batch(
+            tasks=tasks,
+            repo_root=repo_root,
+            fail_fast=fail_fast,
+            batch_timeout_seconds=batch_timeout_seconds,
+            model=model,
+            profile=profile,
             reasoning_effort=reasoning_effort,
             interface="mcp",
         ),

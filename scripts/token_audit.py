@@ -101,6 +101,22 @@ class SavingsComparison:
     verdict: str
 
 
+@dataclass(frozen=True)
+class LongContextBatchComparison:
+    """100k+ long-context 3-way batch comparison (007 data-model.md §5)."""
+
+    context_tokens: int
+    batch_size: int
+    per_task_output_tokens: int
+    cache_ttl_expired: bool
+    solo_per_task_weighted_cost: float
+    solo_batched_weighted_cost: float
+    worker_batched_weighted_cost: float
+    savings_vs_solo_per_task_pct: float
+    savings_vs_solo_batched_pct: float
+    break_even_total_output_tokens: int
+
+
 def estimate_tokens(text: str) -> int:
     """Deterministic code-aware token estimator (~3.5 chars/token, zero external deps)."""
     if not text:
@@ -403,6 +419,155 @@ def run_case04_audit(
     }
 
 
+def simulate_long_context_batch(
+    context_tokens: int = 120000,
+    batch_size: int = 5,
+    per_task_output_tokens: int = 600,
+    cached_input_discount: float = 0.8,
+    output_cost_multiplier: float = 4.0,
+    cache_ttl_expired: bool = False,
+    schema_overhead_per_turn: int = 450,
+) -> LongContextBatchComparison:
+    """Compare Frontier Solo (per-task vs batched) vs Frontier+Worker (batched + zero re-read)."""
+    if context_tokens < 1:
+        raise ValueError("context_tokens must be >= 1")
+    if batch_size < 2:
+        raise ValueError("batch_size must be >= 2")
+    if per_task_output_tokens < 1:
+        raise ValueError("per_task_output_tokens must be >= 1")
+
+    in_w = 1.0 - cached_input_discount
+    out_w = output_cost_multiplier
+    total_code_out = batch_size * per_task_output_tokens
+
+    # 1. Frontier Solo (per-task): 2 turns per task (read/write + test/reply)
+    solo_per_task = (
+        (2 * batch_size * context_tokens) * in_w
+        + (total_code_out + batch_size * 140) * out_w
+    )
+
+    # 2. Frontier Solo (batched): 3 turns (read tests -> write N files -> run pytest & reply)
+    solo_batched = (
+        (3 * context_tokens) * in_w
+        + (total_code_out + 200) * out_w
+    )
+
+    # 3. Frontier + nim_tdd_batch (Zero Re-Read): 2 turns (call batch -> reply from <=1KB/task summary)
+    summary_in = batch_size * 180
+    worker_out = 180
+    if not cache_ttl_expired:
+        worker_batched = (
+            (2 * (context_tokens + schema_overhead_per_turn)) * in_w
+            + summary_in * 1.0
+            + worker_out * out_w
+        )
+    else:
+        # 5-min Prompt Cache TTL expires while waiting -> Turn 2 re-writes full context at 1.25x
+        worker_batched = (
+            (context_tokens + schema_overhead_per_turn) * in_w
+            + (context_tokens + schema_overhead_per_turn) * 1.25
+            + summary_in * 1.0
+            + worker_out * out_w
+        )
+
+    # Pure equal-turn output break-even threshold (excluding turn-collapse bonus)
+    fixed_overhead = (2 * schema_overhead_per_turn * in_w) + summary_in + (worker_out * out_w)
+    break_even_total_out = max(1, round(fixed_overhead / out_w))
+
+    return LongContextBatchComparison(
+        context_tokens=context_tokens,
+        batch_size=batch_size,
+        per_task_output_tokens=per_task_output_tokens,
+        cache_ttl_expired=cache_ttl_expired,
+        solo_per_task_weighted_cost=round(solo_per_task, 2),
+        solo_batched_weighted_cost=round(solo_batched, 2),
+        worker_batched_weighted_cost=round(worker_batched, 2),
+        savings_vs_solo_per_task_pct=_pct_savings(solo_per_task, worker_batched),
+        savings_vs_solo_batched_pct=_pct_savings(solo_batched, worker_batched),
+        break_even_total_output_tokens=break_even_total_out,
+    )
+
+
+def render_classroom_markdown_report(
+    case04_audit: dict[str, object],
+    long_ctx_rows: list[LongContextBatchComparison],
+    live_batch_ab: dict[str, object] | None = None,
+) -> str:
+    """Render a classroom-ready Markdown comparison report (FR-009 / SC-007)."""
+    lines: list[str] = [
+        "# 프론티어-워커 토큰 효율 극대화 & 수업 실증 비교 분석 리포트 (`007-worker-token-efficiency`)",
+        "",
+        "> **핵심 주의 (정직한 비용 해석)**: 단순 워커 토큰 분담 비율은 프론티어 구독료 절감 비율과 동일하지 않습니다. "
+        "실제 가치는 **① 테스트 실패 로그·대용량 컨텍스트 오염 차단**, **② 로컬/팀 LAN GPU(`local`/`team_gpu`) 기반 구현 코드 외부 비노출**, "
+        "**③ 150줄+ 또는 배치(2–4개, 180s 이내) 구간의 조건부 비용 절감**에 있습니다.",
+        "",
+        "## 1. 긴 맥락(100k+) 및 배치 위임 3자 비교 (단독 건별 vs 단독 배치 vs 워커 배치+무재읽기)",
+        "",
+        "| 컨텍스트 | 배치 수 | 태스크당 출력 | 5분 캐시 TTL | 단독(건별) 비용 | 단독(배치) 비용 | 워커(배치) 비용 | vs 단독(건별) | vs 단독(배치) | 손익분기 총 출력 |",
+        "|---:|---:|---:|:---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in long_ctx_rows:
+        ttl_label = "만료(1.25x 재쓰기)" if row.cache_ttl_expired else "유지(<=180s)"
+        lines.append(
+            f"| {row.context_tokens:,} | {row.batch_size} | {row.per_task_output_tokens:,} | {ttl_label} | "
+            f"{row.solo_per_task_weighted_cost:,.1f} | {row.solo_batched_weighted_cost:,.1f} | "
+            f"{row.worker_batched_weighted_cost:,.1f} | **{row.savings_vs_solo_per_task_pct:+.2f}%** | "
+            f"**{row.savings_vs_solo_batched_pct:+.2f}%** | {row.break_even_total_output_tokens:,} tok |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "- **5분 캐시 TTL 만료 경고**: 배치가 5분(300s)을 초과해 프론티어 캐시가 만료되면 복귀 시 컨텍스트 재쓰기(`1.25x`)로 인해 절감 효과가 **마이너스 역전**됩니다. 따라서 기본 `batch_timeout_seconds = 180s`(3분)와 권장 배치 `2–4개`를 준수해야 합니다.",
+            "",
+            "## 2. 개선 전(건별·재읽기·실패) vs 개선 후(단일/다중) 시나리오 비교 (`case-04` 산출물 기준)",
+            "",
+            "| 티어 | 시나리오 | Arm A 총 토큰 | Arm B 총 토큰 | 총 절감률 | 출력 절감률 | 4x 가중 절감 | 80% 캐시 절감 | 판정 |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---|",
+        ]
+    )
+    for cmp_row in case04_audit.get("comparisons", []):  # type: ignore[union-attr]
+        lines.append(
+            f"| `{cmp_row['tier']}` | `{cmp_row['scenario']}` | {cmp_row['arm_a_total_tokens']:,} | "
+            f"{cmp_row['arm_b_total_tokens']:,} | {cmp_row['total_savings_pct']:+.2f}% | "
+            f"{cmp_row['output_savings_pct']:+.2f}% | {cmp_row['weighted_cost_savings_pct']:+.2f}% | "
+            f"{cmp_row['cached_input_cost_savings_pct']:+.2f}% | `{cmp_row['verdict']}` |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 3. 수업·실무 백엔드 프로필 비교 (Provider-Agnostic & 데이터 비노출)",
+            "",
+            "| 프로필 | `network_scope` | 외부 코드 전송 | `max_tokens_cap` | 권장 용도 |",
+            "|---|---|:---:|---:|---|",
+            "| `nim` | `public_https` | 원격(민감파일 차단) | 없음(4096–8192) | 20명 훈련생 무하드웨어 긴 코드·배치 실습 (`qwen/qwen4-35b-a3b`) |",
+            "| `groq` | `public_https` | 원격(민감파일 차단) | `2048`–`3072` (8k TPM 대응) | 초고속 소~중형 TDD 실습 (`openai/gpt-oss-120b`, 개인별 키 필수) |",
+            "| `local` | `loopback` | **0바이트 (완전 로컬)** | 선택 | 개인 GPU 로컬 프라이빗 개발 (API 키 불필요) |",
+            "| `team_gpu` | `private_lan` | **0바이트 (사내 LAN)** | `3072`–`4096` | 팀 공유 RTX 3060 12GB (`gemma4:12b`) RAG·보안 실무 |",
+            "",
+            "## 4. 실무 라우팅 기준 (시작 단계 모델 라우팅 포함)",
+            "",
+            "- **프론티어 단독 직접 처리**: 150줄 미만 단일 수정, 아키텍처 설계, 원인 불명 버그 디버깅, 5분 캐시 TTL 초과 우려 장기 작업",
+            "- **작업 시작 단계 저가 모델 단독 라우팅**: 단순 문서화·조회·독립된 초단순 기능은 핸드오프 없이 처음부터 저가 모델 세션으로 처리",
+            "- **워커 배치 위임 (`nim_tdd_batch`)**: 명확한 실패 테스트(`[TEST]`)가 있는 150줄+ 신규 구현, 2–4개 GREEN 배치(`<=180s`), 10KB+ 대용량 컨텍스트 격리 — 성공 시 `<=1KB` `quality_gate` 요약만 확인하고 `read_file` 금지",
+            "",
+        ]
+    )
+
+    if live_batch_ab:
+        lines.extend(
+            [
+                "## 5. 실측 `agy --output-format json` 3-태스크 배치 A/B 교차 검증",
+                "",
+                json.dumps(live_batch_ab, indent=2, ensure_ascii=False),
+                "",
+            ]
+        )
+
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Deterministic Frontier vs Frontier+Worker token savings auditor."
@@ -426,10 +591,22 @@ def main(argv: list[str] | None = None) -> int:
         help="Baseline frontier system prompt tokens (default: 1500).",
     )
     parser.add_argument(
+        "--long-context-batch",
+        action="store_true",
+        default=False,
+        help="Include 100k+ long-context & short-context 3-way batch economics rows.",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=None,
         help="Optional path to write JSON report.",
+    )
+    parser.add_argument(
+        "--markdown-out",
+        type=Path,
+        default=None,
+        help="Optional path to write classroom Markdown comparison report.",
     )
     args = parser.parse_args(argv)
 
@@ -438,10 +615,24 @@ def main(argv: list[str] | None = None) -> int:
         schema_overhead_per_turn=args.schema_overhead,
         base_system_tokens=args.base_system_tokens,
     )
+    long_ctx_rows: list[LongContextBatchComparison] = []
+    if args.long_context_batch or args.markdown_out is not None:
+        long_ctx_rows = [
+            simulate_long_context_batch(context_tokens=20000, batch_size=5, per_task_output_tokens=600, cache_ttl_expired=False),
+            simulate_long_context_batch(context_tokens=120000, batch_size=5, per_task_output_tokens=600, cache_ttl_expired=False),
+            simulate_long_context_batch(context_tokens=120000, batch_size=3, per_task_output_tokens=850, cache_ttl_expired=False),
+            simulate_long_context_batch(context_tokens=120000, batch_size=5, per_task_output_tokens=600, cache_ttl_expired=True),
+        ]
+        result["long_context_batch"] = [asdict(r) for r in long_ctx_rows]
+
     rendered = json.dumps(result, indent=2, ensure_ascii=False)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered + "\n", encoding="utf-8")
+    if args.markdown_out is not None:
+        md_text = render_classroom_markdown_report(result, long_ctx_rows)
+        args.markdown_out.parent.mkdir(parents=True, exist_ok=True)
+        args.markdown_out.write_text(md_text + "\n", encoding="utf-8")
     print(rendered)
     return 0
 

@@ -10,7 +10,12 @@ from typing import Any, Literal
 
 from nim_worker.client import NimClientError, chat_completion, list_models
 from nim_worker.config import ConfigError, WorkerConfig, load_config
-from nim_worker.credentials import load_credentials, mask_secrets
+from nim_worker.credentials import load_credentials, load_credentials_for_profile, mask_secrets
+from nim_worker.quality_gate import (
+    build_quality_gate_summary,
+    snapshot_test_hashes,
+    verify_test_hashes,
+)
 from nim_worker.security import (
     SecurityError,
     resolve_repo_path,
@@ -67,8 +72,14 @@ def _compute_diff_stat(repo_root: Path, target_rel: str, target_abs: Path) -> st
 
 def _run_test_command(argv: list[str], repo_root: Path, timeout_seconds: float) -> tuple[bool, str]:
     import os
+    import sys
 
     env = os.environ.copy()
+    # Ensure the active venv's bin directory (containing pytest) is on PATH (do NOT resolve symlink).
+    venv_bin = str(Path(sys.executable).parent)
+    existing_path = env.get("PATH", "")
+    if venv_bin not in existing_path.split(os.pathsep):
+        env["PATH"] = f"{venv_bin}{os.pathsep}{existing_path}" if existing_path else venv_bin
     # Prevent stale .pyc caching when tdd-green overwrites a module within the same second.
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     # Ensure repo_root is importable when invoking `pytest` directly in a fresh repo.
@@ -102,12 +113,13 @@ def _tail_lines(text: str, max_chars: int = 2000) -> str:
 
 def run_status(
     model: str | None = None,
+    profile: str | None = None,
     interface: InterfaceName = "core",
 ) -> dict[str, Any]:
     """Check endpoint reachability, credential status/permissions, and available models."""
     t0 = time.monotonic()
     try:
-        cfg = load_config(model_override=model)
+        cfg = load_config(model_override=model, profile=profile)
     except ConfigError as exc:
         return {
             "ok": False,
@@ -122,8 +134,8 @@ def run_status(
             "error": str(exc),
         }
 
-    cred, secret = load_credentials(cfg.config_dir)
-    if not cred.configured or not secret:
+    cred, secret = load_credentials_for_profile(cfg)
+    if not cred.configured or (cfg.api_key_required and not secret):
         duration_ms = int((time.monotonic() - t0) * 1000)
         append_usage_record(
             cfg.state_dir,
@@ -214,13 +226,14 @@ def run_ask(
     output_path: str | None = None,
     model: str | None = None,
     reasoning_effort: str | None = None,
+    profile: str | None = None,
     interface: InterfaceName = "core",
 ) -> dict[str, Any]:
-    """Send prompt + safe context_files to NIM, writing response to output_path if specified."""
+    """Send prompt + safe context_files to worker endpoint, writing response to output_path if specified."""
     t0 = time.monotonic()
     root_path = Path(repo_root)
     try:
-        cfg = load_config(model_override=model)
+        cfg = load_config(model_override=model, profile=profile)
     except ConfigError as exc:
         return _ask_error(None, output_path, str(exc), t0)
 
@@ -232,8 +245,8 @@ def run_ask(
             t0,
         )
 
-    cred, secret = load_credentials(cfg.config_dir)
-    if not cred.configured or not secret:
+    cred, secret = load_credentials_for_profile(cfg)
+    if not cred.configured or (cfg.api_key_required and not secret):
         return _ask_error(cfg.model, output_path, cred.error or "API key not configured", t0)
 
     try:
@@ -339,15 +352,16 @@ def run_tdd_green(
     max_tokens: int = 4096,
     model: str | None = None,
     reasoning_effort: str | None = None,
+    profile: str | None = None,
     interface: InterfaceName = "core",
 ) -> dict[str, Any]:
-    """Run up to 3 generate -> test -> tail-feedback iterations to make failing tests pass."""
+    """Run up to 3 generate -> test -> integrity-gate iterations to make failing tests pass."""
     t0 = time.monotonic()
     if max_tokens <= 0:
         return _tdd_error(None, target_file, "max_tokens must be > 0", t0)
     root_path = Path(repo_root)
     try:
-        cfg = load_config(model_override=model)
+        cfg = load_config(model_override=model, profile=profile)
     except ConfigError as exc:
         return _tdd_error(None, target_file, str(exc), t0)
 
@@ -359,8 +373,8 @@ def run_tdd_green(
             t0,
         )
 
-    cred, secret = load_credentials(cfg.config_dir)
-    if not cred.configured or not secret:
+    cred, secret = load_credentials_for_profile(cfg)
+    if not cred.configured or (cfg.api_key_required and not secret):
         return _tdd_error(cfg.model, target_file, cred.error or "API key not configured", t0)
 
     try:
@@ -377,6 +391,9 @@ def run_tdd_green(
     except SecurityError as exc:
         return _tdd_error(cfg.model, target_file, str(exc), t0)
 
+    resolved_root = root_path.resolve()
+    baseline_test_hashes = snapshot_test_hashes(resolved_root, test_files)
+
     enable_thinking: bool | None = None
     if reasoning_effort == "none":
         enable_thinking = False
@@ -390,6 +407,7 @@ def run_tdd_green(
     last_error_tail: str | None = None
     passed = False
     iterations = 0
+    last_gate_dict: dict[str, Any] | None = None
 
     system_msg = (
         "You are an implementation worker. Output ONLY the complete source code for the target file "
@@ -459,15 +477,34 @@ def run_tdd_green(
         target_abs.parent.mkdir(parents=True, exist_ok=True)
         target_abs.write_text(cleaned, encoding="utf-8")
 
-        ok_test, test_out = _run_test_command(cmd_argv, root_path.resolve(), cfg.test_timeout_seconds)
-        if ok_test:
+        ok_test, test_out = _run_test_command(cmd_argv, resolved_root, cfg.test_timeout_seconds)
+        tampered = verify_test_hashes(resolved_root, baseline_test_hashes)
+        iter_diff_stat = _compute_diff_stat(resolved_root, target_file, target_abs)
+        gate = build_quality_gate_summary(
+            repo_root=resolved_root,
+            target_rel=target_file,
+            target_source=cleaned,
+            test_command=test_command,
+            runner_exit_ok=ok_test,
+            runner_output=test_out,
+            tampered_test_files=tampered,
+            diff_stat=iter_diff_stat,
+            secrets=[secret],
+        )
+        last_gate_dict = gate.to_dict()
+        if gate.passed:
             passed = True
             last_error_tail = None
             break
-        last_error_tail = _tail_lines(mask_secrets(test_out, [secret]))
+        gate_note = (
+            f"\nQuality Gate Hard-Fail: {', '.join(gate.hard_fail_reasons)}"
+            if gate.hard_fail_reasons
+            else ""
+        )
+        last_error_tail = _tail_lines(mask_secrets(test_out + gate_note, [secret]))
 
     duration_ms = int((time.monotonic() - t0) * 1000)
-    diff_stat = _compute_diff_stat(root_path.resolve(), target_file, target_abs)
+    diff_stat = _compute_diff_stat(resolved_root, target_file, target_abs)
     append_usage_record(
         cfg.state_dir,
         UsageRecord(
@@ -487,6 +524,9 @@ def run_tdd_green(
         "ok": True,
         "passed": passed,
         "model": cfg.model,
+        "profile": cfg.profile,
+        "is_local": cfg.is_local,
+        "network_scope": cfg.network_scope,
         "target_file": target_file,
         "iterations": iterations,
         "http_retries": total_http_retries,
@@ -495,8 +535,176 @@ def run_tdd_green(
         "completion_tokens": total_completion_tokens,
         "duration_ms": duration_ms,
         "reasoning_fallback": any_reasoning_fallback,
+        "quality_gate": last_gate_dict,
         "last_error_tail": last_error_tail,
         "error": None,
+    }
+
+
+def run_tdd_batch(
+    tasks: list[dict[str, Any]],
+    repo_root: str,
+    fail_fast: bool = False,
+    batch_timeout_seconds: float = 180.0,
+    model: str | None = None,
+    profile: str | None = None,
+    reasoning_effort: str | None = None,
+    interface: InterfaceName = "core",
+) -> dict[str, Any]:
+    """Execute a bounded batch (1-10) of TDD Green tasks sequentially within a single worker call."""
+    t0 = time.monotonic()
+    try:
+        cfg = load_config(model_override=model, profile=profile)
+    except ConfigError as exc:
+        return _batch_error(str(exc), profile=profile or "nim", is_local=False, fail_fast=fail_fast)
+
+    if not isinstance(tasks, list) or not (1 <= len(tasks) <= 10):
+        return _batch_error(
+            "tasks must contain between 1 and 10 items",
+            profile=cfg.profile,
+            is_local=cfg.is_local,
+            fail_fast=fail_fast,
+        )
+    if batch_timeout_seconds <= 0:
+        return _batch_error(
+            "batch_timeout_seconds must be > 0",
+            profile=cfg.profile,
+            is_local=cfg.is_local,
+            fail_fast=fail_fast,
+        )
+
+    root_path = Path(repo_root)
+    seen_targets: set[Path] = set()
+    for idx, item in enumerate(tasks):
+        if not isinstance(item, dict):
+            return _batch_error(
+                f"Task at index {idx} must be a JSON object",
+                profile=cfg.profile,
+                is_local=cfg.is_local,
+                fail_fast=fail_fast,
+            )
+        target_file = str(item.get("target_file") or "").strip()
+        if not target_file:
+            return _batch_error(
+                f"Task at index {idx} missing required target_file",
+                profile=cfg.profile,
+                is_local=cfg.is_local,
+                fail_fast=fail_fast,
+            )
+        try:
+            resolved_target = resolve_repo_path(root_path, target_file)
+        except SecurityError as exc:
+            return _batch_error(
+                str(exc), profile=cfg.profile, is_local=cfg.is_local, fail_fast=fail_fast
+            )
+        if resolved_target in seen_targets:
+            return _batch_error(
+                f"Duplicate target_file in batch: {target_file}",
+                profile=cfg.profile,
+                is_local=cfg.is_local,
+                fail_fast=fail_fast,
+            )
+        seen_targets.add(resolved_target)
+        max_tok = int(item.get("max_tokens", 4096))
+        if max_tok < 256:
+            return _batch_error(
+                f"Task {item.get('task_id', idx)} max_tokens must be >= 256",
+                profile=cfg.profile,
+                is_local=cfg.is_local,
+                fail_fast=fail_fast,
+            )
+
+    task_reports: list[dict[str, Any]] = []
+    passed_count = 0
+    failed_count = 0
+    skipped_count = 0
+    timed_out = False
+    total_worker_tokens = 0
+
+    for idx, item in enumerate(tasks):
+        if (time.monotonic() - t0) >= batch_timeout_seconds:
+            timed_out = True
+            skipped_count = len(tasks) - idx
+            break
+
+        task_id = str(item.get("task_id") or f"task_{idx + 1}")
+        res = run_tdd_green(
+            task_spec=str(item.get("task_spec") or ""),
+            test_files=list(item.get("test_files") or []),
+            target_file=str(item["target_file"]),
+            test_command=str(item.get("test_command") or "pytest -q"),
+            repo_root=repo_root,
+            context_files=list(item["context_files"]) if item.get("context_files") else None,
+            max_tokens=int(item.get("max_tokens", 4096)),
+            model=model,
+            reasoning_effort=reasoning_effort,
+            profile=profile,
+            interface=interface,
+        )
+        total_worker_tokens += int(res.get("prompt_tokens") or 0) + int(
+            res.get("completion_tokens") or 0
+        )
+        item_passed = bool(res.get("ok")) and bool(res.get("passed"))
+        err_raw = res.get("error") or res.get("last_error_tail")
+        err_short = (str(err_raw)[-300:] if err_raw else None)
+
+        task_reports.append(
+            {
+                "task_id": task_id,
+                "target_file": str(item["target_file"]),
+                "passed": item_passed,
+                "iterations": int(res.get("iterations") or 0),
+                "quality_gate": res.get("quality_gate"),
+                "error_tail": None if item_passed else err_short,
+            }
+        )
+        if item_passed:
+            passed_count += 1
+        else:
+            failed_count += 1
+            if fail_fast:
+                skipped_count = len(tasks) - (idx + 1)
+                break
+
+    return {
+        "ok": failed_count == 0 and not timed_out and skipped_count == 0,
+        "profile": cfg.profile,
+        "is_local": cfg.is_local,
+        "network_scope": cfg.network_scope,
+        "total_tasks": len(tasks),
+        "passed_count": passed_count,
+        "failed_count": failed_count,
+        "skipped_count": skipped_count,
+        "timed_out": timed_out,
+        "fail_fast": fail_fast,
+        "total_worker_tokens": total_worker_tokens,
+        "duration_ms": int((time.monotonic() - t0) * 1000),
+        "tasks": task_reports,
+        "error": None,
+    }
+
+
+def _batch_error(
+    error: str,
+    *,
+    profile: str,
+    is_local: bool,
+    fail_fast: bool,
+) -> dict[str, Any]:
+    return {
+        "ok": False,
+        "profile": profile,
+        "is_local": is_local,
+        "total_tasks": 0,
+        "passed_count": 0,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "timed_out": False,
+        "fail_fast": fail_fast,
+        "total_worker_tokens": 0,
+        "duration_ms": 0,
+        "tasks": [],
+        "error": error,
     }
 
 

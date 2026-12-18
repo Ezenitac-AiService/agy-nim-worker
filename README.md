@@ -19,24 +19,26 @@ Antigravity(`agy` CLI + 앱/IDE) 및 GitHub Spec Kit TDD 워크플로우에서 *
 ```text
 agy-nim-worker/
 ├── src/nim_worker/                   # 공통 worker_core, stdio MCP 서버, 설정 병합기
-│   ├── config.py                     # WorkerConfig (env / ~/.config/nim-worker/config.json)
-│   ├── credentials.py                # NVIDIA_API_KEY env -> 0600 api_key 파일 로드 & 마스킹
+│   ├── config.py                     # WorkerConfig & Provider-Agnostic 프로필 (nim/groq/local/team_gpu)
+│   ├── credentials.py                # 도메인 격리 키 로드 (NVIDIA 키 *.nvidia.com 전용, 0600 & 마스킹)
+│   ├── quality_gate.py               # SHA-256 테스트 동결, pytest 통과/스킵 게이트, AST 보상해킹 탐지, <=1KB 요약
 │   ├── security.py                   # repo_root 탈출/심볼릭 링크/민감 파일/명령 화이트리스트 차단
 │   ├── throttle.py                   # fcntl.flock 슬롯 예약 (기본 2.0초, 40 RPM 보호)
-│   ├── client.py                     # OpenAI 호환 NIM 클라이언트 (429 백오프, 2단계 400 폴백)
+│   ├── client.py                     # OpenAI 호환 클라이언트 (429 백오프, 413 TPM 안내, max_tokens_cap, User-Agent)
 │   ├── usage_log.py                  # ~/.local/state/nim-worker/usage.jsonl (시크릿/코드 미기록)
-│   ├── core.py                       # run_status, run_ask, run_tdd_green (context_files/max_tokens)
-│   ├── mcp_server.py                 # stdio MCP 서버 (nim_status, nim_ask, nim_tdd_green)
+│   ├── core.py                       # run_status, run_ask, run_tdd_green, run_tdd_batch
+│   ├── mcp_server.py                 # stdio MCP 서버 (nim_status, nim_ask, nim_tdd_green, nim_tdd_batch)
 │   └── mcp_register.py               # ~/.gemini/config/mcp_config.json 백업 및 비파괴 병합
 ├── .agents/skills/nim-worker/        # 단독 AGY Skill (SKILL.md + scripts/nim_worker.py)
 ├── scripts/
 │   ├── init-project.sh               # 새 프로젝트 무손실·멱등 초기화 및 스모크 스크립트
 │   ├── init_helper.py                # 리터럴 치환, realpath 가드, diff 스테이징, 화이트리스트 점검
-│   └── audit_quality.py              # AST 기반 정적 코드 품질 판정기 (0..100)
+│   ├── audit_quality.py              # AST 기반 정적 코드 품질 판정기 (0..100)
+│   └── token_audit.py                # 오프라인 A/B · 100k+ 배치 토큰 감사 및 수업용 리포트 생성기
 ├── templates/                        # 재사용 템플릿 (GEMINI.md, constitution-tdd, pre-commit)
 ├── docs/                             # 프로젝트 설명 및 검토·검증·분석 문서
-├── specs/                            # 001~005 Spec Kit 설계·태스크·감사 리포트 이력
-└── tests/                            # 오프라인 4계층 자동 테스트 (unit / integration / contract / e2e)
+├── specs/                            # 001~007 Spec Kit 설계·태스크·감사·토큰 절감 리포트 이력
+└── tests/                            # 오프라인 4계층 자동 테스트 (92 tests)
 ```
 
 ---
@@ -94,11 +96,25 @@ agy mcp list
 | **고속 긴 코드/보일러플레이트** | `thinkingmachines/inkling-2-mini` | `non-reasoning` 전용 | 비추론 3/3 `pass@1`, 긴 코드 `9.5s` 최속 (`q=100`) |
 | **추론 모드 토큰 효율 특화** | `z-ai/glm-5.3-flash` | `reasoning` 전용 | 추론 3/3 `pass@1`, 최소 출력 토큰 *(비추론 모드 4096 빈 응답 주의)* |
 
+### 4.2 실측 토큰 절감(3-태스크 배치 A/B) & 3종 백엔드 · 5개 모델 비교 (`006`–`007`)
+
+동일한 3개 모듈(`task_lru.py` + `order_engine.py` + `billing_service.py` + `ctx_01..04`) 기준 `agy --output-format json` 실측 A/B에서 **`nim_tdd_batch` 1회 호출(무재읽기, `180s` 5분 캐시 TTL 안전 마진)** 은 프론티어 단독 배치 대비 **출력 토큰 `-82.97%` (`3,953 → 673`), 사고 토큰 `-83.82%`, 캐시 읽기 `-78.58%`, 실질 과금 지수 `-31.68%`** 를 절감했습니다(독립 `pytest` 양쪽 모두 `3 passed`).
+
+| 프로필 | 모델 / 핵심 옵션 | `network_scope` | 3-태스크 통과 (시도) | 소요 시간 | 워커 토큰 | 경고 수 | 클라우드 전송 |
+|---|---|---|:---:|---:|---:|---:|:---:|
+| **`nim`** | `qwen/qwen4-35b-a3b` | `public_https` | **3/3 PASS** (`1/1/1`) | 70.19s (`agy` 포함) | ~5,500 | **0** | 원격(민감 차단) |
+| **`groq`** | `qwen/qwen3.8-27b` (`cap=2048`, `8.0s`) | `public_https` | **3/3 PASS** (`1/1/1`) | 24.97s | **4,116 (최소)** | 2 | 원격(민감 차단) |
+| **`groq`** | `openai/gpt-oss-20b` (`cap=2048`, `8.0s`) | `public_https` | **3/3 PASS** (`1/1/1`) | **24.51s (최속)** | 5,713 | 1 | 원격(민감 차단) |
+| **`groq`** | `openai/gpt-oss-120b` (`cap=2048`, `8.0s`) | `public_https` | **3/3 PASS** (`1/1/1`) | 27.21s | 6,001 | 1 | 원격(민감 차단) |
+| **`team_gpu`** | `gemma4` 12B (`reasoning_effort="none"`, RTX 3060) | **`private_lan`** | **3/3 PASS** (`1/2/1` 자가수정) | **69.05s** | 7,262 | **0** | **0바이트 (완전 사내)** |
+
 ---
 
 ## 5. 상세 문서
 
 - **프로젝트 아키텍처 및 보안 설계**: [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md)
 - **검토·검증·분석 및 모델 벤치마크 종합**: [docs/VERIFICATION_AND_AUDIT.md](docs/VERIFICATION_AND_AUDIT.md)
-- **프로젝트 헌법 (8대 원칙)**: [.specify/memory/constitution.md](.specify/memory/constitution.md)
+- **프론티어 vs 워커 토큰 절감 실증 리포트 (`006`)**: [specs/006-token-savings-eval/token-savings-report.md](specs/006-token-savings-eval/token-savings-report.md)
+- **배치 효율·100k+ 캐시 TTL·3종 백엔드 실측 리포트 (`007`)**: [specs/007-worker-token-efficiency/efficiency-benchmark-report.md](specs/007-worker-token-efficiency/efficiency-benchmark-report.md)
+- **프로젝트 헌법 (v1.2.1 · 11대 원칙)**: [.specify/memory/constitution.md](.specify/memory/constitution.md)
 - **라이선스 및 면책 고지**: [LICENSE](LICENSE)

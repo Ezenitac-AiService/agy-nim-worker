@@ -1,14 +1,11 @@
-# Antigravity (agy) + NVIDIA NIM Worker Workflow
+# Antigravity (agy) + OpenAI-Compatible TDD Worker Workflow
 
-## 1. Session Startup
-- Always run `nim_status` (or Skill `status`) before starting implementation tasks to verify endpoint reachability, `0600` key security, and the active NIM model.
+## 1. Role Split & Delegation Threshold
+- **Frontier (`agy`)**: Owns specs, plans, tasks, failing tests (`[TEST]`), small edits (`<150` lines), architecture/debugging, and checkpoint reviews.
+- **Worker (`nim-worker`)**: Owns TDD Green implementation (`[IMPL]`) ONLY when **single file >= 150 lines**, **multi-task batch >= 150 lines total**, **>= 10KB context files**, or **heavy test-retry log isolation** is needed.
+- Prefer **`nim_tdd_batch`** (2–4 tasks, `180s` 5-min-cache-TTL-safe timeout) over sequential `nim_tdd_green` calls. Run `nim_status` only on first setup or after an error (NOT every session startup).
 
-## 2. Role Split (Frontier vs. NIM Worker)
-- **Frontier (`agy`)**: Owns specification (`/speckit-specify`), clarification (`/speckit-clarify`), planning (`/speckit-plan`), task decomposition (`/speckit-tasks`), failing tests (`[TEST]`, TDD Red), and `git diff` review.
-- **NIM Worker (`nim-worker`)**: Owns TDD Green implementation (`[IMPL]`) and file-level boilerplate/refactoring via `nim_tdd_green` (prefer MCP; fall back to `.agents/skills/nim-worker/scripts/nim_worker.py` if MCP is unregistered).
-
-## 3. Context Discipline & Failure Escalation
-- Keep only file paths, `git diff --stat`, and short summaries in frontier context; do NOT inline full source files unless reviewing a failure.
-- Invoke `nim_tdd_green` sequentially (respecting RPM throttling).
-- If `nim_tdd_green` fails after 3 iterations, or blocks due to sensitive files / HTTP 429 / quota limits, stop and report to the user or escalate to frontier review.
-- On completion, report total NIM calls, cumulative `completion_tokens`, and elapsed duration.
+## 2. Zero Re-Read & Escalation Discipline
+- When `nim_tdd_batch` / `nim_tdd_green` returns `passed=true`, accept via its `<=1KB` `quality_gate` summary (`git diff --stat`, `public_symbols`, `warning_count`). **Do NOT call `read_file` on passing generated files**; defer refactoring judgment to feature checkpoints.
+- Use `profile="local"` / `profile="team_gpu"` for zero-cloud-leakage local/LAN execution, or `profile="nim"` / `profile="groq"` for zero-hardware classroom practice.
+- If a task fails after 3 iterations or hits HTTP 413/429/timeout, stop and escalate cleanly.

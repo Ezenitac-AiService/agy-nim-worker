@@ -96,3 +96,55 @@ def load_credentials(config_dir: Path) -> tuple[CredentialSource, str | None]:
         ),
         file_key,
     )
+
+
+def is_nvidia_nim_url(base_url: str) -> bool:
+    """Return True strictly when base_url targets an official NVIDIA NIM domain."""
+    from urllib.parse import urlparse
+
+    host = (urlparse(base_url).hostname or "").strip().lower()
+    return host == "nvidia.com" or host.endswith(".nvidia.com")
+
+
+def load_credentials_for_profile(cfg: object) -> tuple[CredentialSource, str | None]:
+    """Resolve credentials with strict domain pinning (NVIDIA key ONLY for *.nvidia.com or legacy nim mock)."""
+    base_url = str(getattr(cfg, "base_url", ""))
+    config_dir = Path(getattr(cfg, "config_dir", Path.home() / ".config" / "nim-worker"))
+    api_key_required = bool(getattr(cfg, "api_key_required", True))
+    api_key_env = getattr(cfg, "api_key_env", None)
+    profile_name = str(getattr(cfg, "profile", "nim"))
+    network_scope = str(getattr(cfg, "network_scope", "public_https"))
+
+    if is_nvidia_nim_url(base_url) or (profile_name == "nim" and network_scope == "loopback" and api_key_required):
+        if api_key_env:
+            custom_val = os.environ.get(str(api_key_env), "").strip()
+            if custom_val:
+                return CredentialSource(configured=True, source="env"), custom_val
+        return load_credentials(config_dir)
+
+    # Non-NVIDIA endpoint (local/LAN/Groq/etc.): NEVER read NVIDIA_API_KEY or config_dir/api_key
+    if api_key_env:
+        custom_val = os.environ.get(str(api_key_env), "").strip()
+        if custom_val:
+            return CredentialSource(configured=True, source="env"), custom_val
+        if api_key_required:
+            return (
+                CredentialSource(
+                    configured=False,
+                    source="none",
+                    error=f"Environment variable {api_key_env} is required for profile",
+                ),
+                None,
+            )
+
+    if not api_key_required:
+        return CredentialSource(configured=True, source="none"), None
+
+    return (
+        CredentialSource(
+            configured=False,
+            source="none",
+            error="Non-NIM profile requires api_key_env or api_key_required=False",
+        ),
+        None,
+    )
