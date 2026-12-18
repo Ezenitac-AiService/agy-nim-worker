@@ -3,6 +3,8 @@
 Antigravity(`agy` CLI + 앱/IDE) 및 GitHub Spec Kit TDD 워크플로우에서 **기존 로컬 LLM 워커와 완전히 분리된 단독 NVIDIA NIM 원격 워커(stdio MCP 서버 + AGY Skill)** 와 **새 프로젝트 초기화 자동화 스크립트(`scripts/init-project.sh`)** 를 제공하는 독립 프로젝트입니다.
 
 > **안내 (MIT · 교육용 · AS IS · 유지보수 미제공)**: 본 프로젝트는 학습·연구용으로 [MIT License](LICENSE) 하에 **"있는 그대로(AS IS)"** 공개되었으며, 별도의 유지보수나 기술 지원을 제공하지 않습니다.
+>
+> **수업/실습생 필독**: 환경 구성부터 `init-project.sh` → `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement` 워커 자동/수동 호출까지 한 번에 따라 하려면 **[훈련생 실전 실습 안내서 (docs/CLASSROOM_LAB_GUIDE.md)](docs/CLASSROOM_LAB_GUIDE.md)** 를 먼저 보세요! (요약본: [5분 치트시트](docs/CLASSROOM_QUICKSTART.md))
 
 ---
 
@@ -36,9 +38,9 @@ agy-nim-worker/
 │   ├── audit_quality.py              # AST 기반 정적 코드 품질 판정기 (0..100)
 │   └── token_audit.py                # 오프라인 A/B · 100k+ 배치 토큰 감사 및 수업용 리포트 생성기
 ├── templates/                        # 재사용 템플릿 (GEMINI.md, constitution-tdd, pre-commit)
-├── docs/                             # 프로젝트 설명 및 검토·검증·분석 문서
-├── specs/                            # 001~007 Spec Kit 설계·태스크·감사·토큰 절감 리포트 이력
-└── tests/                            # 오프라인 4계층 자동 테스트 (92 tests)
+├── docs/                             # 프로젝트 설명, 실습 안내서(CLASSROOM_LAB_GUIDE), 감사 문서
+├── specs/                            # 001~008 Spec Kit 설계·태스크·감사·토큰 절감 리포트 이력
+└── tests/                            # 오프라인 4계층 자동 테스트 (93 tests)
 ```
 
 ---
