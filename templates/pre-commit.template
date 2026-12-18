@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+set -eu
+
+TEST_CMD="${NIM_PRECOMMIT_TEST_CMD:-pytest -q}"
+echo "[pre-commit] Running: $TEST_CMD"
+
+# shellcheck disable=SC2086
+if ! $TEST_CMD; then
+  echo "[pre-commit] Tests failed. Commit blocked." >&2
+  exit 1
+fi

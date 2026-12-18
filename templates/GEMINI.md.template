@@ -1,0 +1,14 @@
+# Antigravity (agy) + NVIDIA NIM Worker Workflow
+
+## 1. Session Startup
+- Always run `nim_status` (or Skill `status`) before starting implementation tasks to verify endpoint reachability, `0600` key security, and the active NIM model.
+
+## 2. Role Split (Frontier vs. NIM Worker)
+- **Frontier (`agy`)**: Owns specification (`/speckit-specify`), clarification (`/speckit-clarify`), planning (`/speckit-plan`), task decomposition (`/speckit-tasks`), failing tests (`[TEST]`, TDD Red), and `git diff` review.
+- **NIM Worker (`nim-worker`)**: Owns TDD Green implementation (`[IMPL]`) and file-level boilerplate/refactoring via `nim_tdd_green` (prefer MCP; fall back to `.agents/skills/nim-worker/scripts/nim_worker.py` if MCP is unregistered).
+
+## 3. Context Discipline & Failure Escalation
+- Keep only file paths, `git diff --stat`, and short summaries in frontier context; do NOT inline full source files unless reviewing a failure.
+- Invoke `nim_tdd_green` sequentially (respecting RPM throttling).
+- If `nim_tdd_green` fails after 3 iterations, or blocks due to sensitive files / HTTP 429 / quota limits, stop and report to the user or escalate to frontier review.
+- On completion, report total NIM calls, cumulative `completion_tokens`, and elapsed duration.
