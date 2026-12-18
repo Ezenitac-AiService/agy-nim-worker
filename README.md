@@ -112,6 +112,7 @@ agy mcp list
 
 ## 5. 상세 문서
 
+- **훈련생 실전 실습 안내서 (환경 구성 → Spec Kit → `/speckit-implement` 워커 호출 전체 흐름)**: [docs/CLASSROOM_LAB_GUIDE.md](docs/CLASSROOM_LAB_GUIDE.md)
 - **훈련생 5분 실습 치트시트 (`nim` · `groq` · `team_gpu`)**: [docs/CLASSROOM_QUICKSTART.md](docs/CLASSROOM_QUICKSTART.md)
 - **전체 프로젝트 최종 결과 보고서 (`001`–`007` 종합)**: [docs/FINAL_PROJECT_REPORT.md](docs/FINAL_PROJECT_REPORT.md)
 - **프로젝트 아키텍처 및 보안 설계**: [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md)
