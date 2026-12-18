@@ -34,6 +34,7 @@ class ChatResult:
     retries: int
     prompt_tokens: int | None
     completion_tokens: int | None
+    reasoning_fallback: bool = False
 
 
 def _parse_retry_after(headers: Any) -> float | None:
@@ -143,16 +144,16 @@ def chat_completion(
                 retries=retries,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
+                reasoning_fallback=used_reasoning_fallback,
             )
         except HTTPError as exc:
             last_status = exc.code
             body = exc.read().decode("utf-8", errors="replace") if exc.fp else ""
-            if (
-                exc.code == 400
-                and not used_reasoning_fallback
-                and ("reasoning_effort" in payload or "chat_template_kwargs" in payload)
-            ):
+            if exc.code == 400 and "reasoning_effort" in payload:
                 payload.pop("reasoning_effort", None)
+                used_reasoning_fallback = True
+                continue
+            if exc.code == 400 and "chat_template_kwargs" in payload:
                 payload.pop("chat_template_kwargs", None)
                 used_reasoning_fallback = True
                 continue

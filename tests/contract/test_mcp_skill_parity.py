@@ -69,6 +69,8 @@ def test_mcp_and_skill_status_ask_tdd_parity(tmp_path: Path, monkeypatch) -> Non
                 target_file="m.py",
                 test_command="pytest -q test_one.py",
                 repo_root=str(repo),
+                context_files=["test_one.py"],
+                max_tokens=4096,
             )
         )
         cli_tdd = _run_skill(
@@ -84,6 +86,10 @@ def test_mcp_and_skill_status_ask_tdd_parity(tmp_path: Path, monkeypatch) -> Non
                 "pytest -q test_one.py",
                 "--repo-root",
                 str(repo),
+                "--context-file",
+                "test_one.py",
+                "--max-tokens",
+                "4096",
             ],
             env,
         )

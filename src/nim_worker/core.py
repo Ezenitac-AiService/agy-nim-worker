@@ -335,12 +335,16 @@ def run_tdd_green(
     target_file: str,
     test_command: str,
     repo_root: str,
+    context_files: list[str] | None = None,
+    max_tokens: int = 4096,
     model: str | None = None,
     reasoning_effort: str | None = None,
     interface: InterfaceName = "core",
 ) -> dict[str, Any]:
     """Run up to 3 generate -> test -> tail-feedback iterations to make failing tests pass."""
     t0 = time.monotonic()
+    if max_tokens <= 0:
+        return _tdd_error(None, target_file, "max_tokens must be > 0", t0)
     root_path = Path(repo_root)
     try:
         cfg = load_config(model_override=model)
@@ -360,6 +364,10 @@ def run_tdd_green(
         return _tdd_error(cfg.model, target_file, cred.error or "API key not configured", t0)
 
     try:
+        ctx_blocks: list[str] = []
+        for cf in context_files or []:
+            safe_cf = validate_context_file(root_path, cf)
+            ctx_blocks.append(f"### Context File: {cf}\n```\n{_read_text_safe(safe_cf)}\n```")
         test_blocks: list[str] = []
         for tf in test_files:
             safe_tf = validate_context_file(root_path, tf)
@@ -369,9 +377,16 @@ def run_tdd_green(
     except SecurityError as exc:
         return _tdd_error(cfg.model, target_file, str(exc), t0)
 
+    enable_thinking: bool | None = None
+    if reasoning_effort == "none":
+        enable_thinking = False
+    elif reasoning_effort in {"low", "medium", "high"}:
+        enable_thinking = True
+
     total_prompt_tokens = 0
     total_completion_tokens = 0
     total_http_retries = 0
+    any_reasoning_fallback = False
     last_error_tail: str | None = None
     passed = False
     iterations = 0
@@ -380,9 +395,10 @@ def run_tdd_green(
         "You are an implementation worker. Output ONLY the complete source code for the target file "
         "to make the provided tests pass. Do not include explanations."
     )
+    ctx_section = ("\n\n" + "\n\n".join(ctx_blocks)) if ctx_blocks else ""
     base_user_msg = (
         f"Task Specification:\n{task_spec}\n\n"
-        f"Target File: {target_file}\n\n"
+        f"Target File: {target_file}{ctx_section}\n\n"
         + "\n\n".join(test_blocks)
     )
 
@@ -405,6 +421,8 @@ def run_tdd_green(
                 secret,
                 messages=[{"role": "system", "content": system_msg}, {"role": "user", "content": user_content}],
                 reasoning_effort=reasoning_effort,
+                enable_thinking=enable_thinking,
+                max_tokens=max_tokens,
             )
         except NimClientError as exc:
             duration_ms = int((time.monotonic() - t0) * 1000)
@@ -435,6 +453,7 @@ def run_tdd_green(
         total_http_retries += res.retries
         total_prompt_tokens += res.prompt_tokens or 0
         total_completion_tokens += res.completion_tokens or 0
+        any_reasoning_fallback = any_reasoning_fallback or res.reasoning_fallback
 
         cleaned = strip_single_code_fence(res.content)
         target_abs.parent.mkdir(parents=True, exist_ok=True)
@@ -475,6 +494,7 @@ def run_tdd_green(
         "prompt_tokens": total_prompt_tokens,
         "completion_tokens": total_completion_tokens,
         "duration_ms": duration_ms,
+        "reasoning_fallback": any_reasoning_fallback,
         "last_error_tail": last_error_tail,
         "error": None,
     }
@@ -499,6 +519,7 @@ def _tdd_error(
         "prompt_tokens": 0,
         "completion_tokens": 0,
         "duration_ms": int((time.monotonic() - t0) * 1000),
+        "reasoning_fallback": False,
         "last_error_tail": None,
         "error": error,
     }

@@ -142,3 +142,62 @@ def test_tdd_green_pytest_imports_root_module_from_tests_subdir(
         assert res["ok"] is True
         assert res["passed"] is True, res
 
+
+def test_tdd_green_context_files_max_tokens_and_enable_thinking_mapping(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / "domain.py").write_text("RATE = 10\n", encoding="utf-8")
+    (repo / ".env.secret").write_text("SECRET=1\n", encoding="utf-8")
+    (repo / "tests" / "test_calc.py").write_text(
+        "from calc import compute\ndef test_compute():\n    assert compute(3) == 30\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PATH", f"{Path(sys.executable).parent}:{Path('/usr/bin')}:{Path('/bin')}")
+
+    state = MockNimState(
+        chat_handler=lambda p, c: (
+            200,
+            {},
+            {"choices": [{"message": {"content": "def compute(n: int) -> int:\n    return n * 10\n"}}]},
+        )
+    )
+    with MockNimServer(state) as srv:
+        monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-tdd-key")
+        monkeypatch.setenv("NIM_CONFIG_DIR", str(tmp_path / "cfg"))
+        monkeypatch.setenv("NIM_STATE_DIR", str(tmp_path / "state"))
+        monkeypatch.setenv("NIM_BASE_URL", srv.base_url)
+        monkeypatch.setenv("NIM_MODEL", "qwen/qwen4-35b-a3b")
+        monkeypatch.setenv("NIM_MIN_INTERVAL_SECONDS", "0")
+
+        # Sensitive context_file is blocked before any remote call
+        blk = run_tdd_green(
+            task_spec="x",
+            test_files=["tests/test_calc.py"],
+            target_file="calc.py",
+            test_command="pytest -q tests/test_calc.py",
+            repo_root=str(repo),
+            context_files=[".env.secret"],
+        )
+        assert blk["ok"] is False
+        assert len(state.requests) == 0
+
+        res = run_tdd_green(
+            task_spec="Implement compute",
+            test_files=["tests/test_calc.py"],
+            target_file="calc.py",
+            test_command="pytest -q tests/test_calc.py",
+            repo_root=str(repo),
+            context_files=["domain.py"],
+            max_tokens=8192,
+            reasoning_effort="none",
+        )
+        assert res["ok"] is True
+        assert res["passed"] is True, res
+        assert "reasoning_fallback" in res
+        req = state.requests[0]
+        assert req["max_tokens"] == 8192
+        assert req["chat_template_kwargs"] == {"enable_thinking": False}
+        assert "RATE = 10" in req["messages"][1]["content"]
+

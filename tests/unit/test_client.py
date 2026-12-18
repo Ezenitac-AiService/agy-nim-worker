@@ -102,3 +102,25 @@ def test_handles_missing_usage_in_response(tmp_path: Path) -> None:
         assert res.content == "no usage"
         assert res.prompt_tokens is None
         assert res.completion_tokens is None
+
+
+def test_two_stage_400_fallback_preserves_enable_thinking_when_only_reasoning_effort_rejected(tmp_path: Path) -> None:
+    def handler(payload: dict, count: int):
+        if "reasoning_effort" in payload:
+            return 400, {}, {"error": {"message": "reasoning_effort unsupported"}}
+        return 200, {}, {"choices": [{"message": {"content": "kept thinking"}}]}
+
+    state = MockNimState(chat_handler=handler)
+    with MockNimServer(state) as srv:
+        res = chat_completion(
+            _cfg(srv.base_url, tmp_path),
+            "nvapi-secret-key",
+            messages=[{"role": "user", "content": "hi"}],
+            reasoning_effort="high",
+            enable_thinking=True,
+        )
+        assert res.content == "kept thinking"
+        assert res.reasoning_fallback is True
+        assert len(state.requests) == 2
+        assert "reasoning_effort" not in state.requests[1]
+        assert state.requests[1]["chat_template_kwargs"] == {"enable_thinking": True}

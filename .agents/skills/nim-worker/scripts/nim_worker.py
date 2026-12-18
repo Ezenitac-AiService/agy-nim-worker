@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     p_tdd.add_argument("--target-file", required=True)
     p_tdd.add_argument("--test-command", required=True)
     p_tdd.add_argument("--repo-root", required=True)
+    p_tdd.add_argument("--context-file", action="append", dest="context_files", default=[])
+    p_tdd.add_argument("--max-tokens", type=int, default=4096)
     p_tdd.add_argument("--model", default=None)
     p_tdd.add_argument("--reasoning-effort", default=None)
 
@@ -64,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
             target_file=args.target_file,
             test_command=args.test_command,
             repo_root=args.repo_root,
+            context_files=args.context_files,
+            max_tokens=args.max_tokens,
             model=args.model,
             reasoning_effort=args.reasoning_effort,
             interface="skill",

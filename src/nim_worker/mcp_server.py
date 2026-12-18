@@ -56,6 +56,8 @@ def nim_tdd_green(
     target_file: str,
     test_command: str,
     repo_root: str,
+    context_files: list[str] | None = None,
+    max_tokens: int = 4096,
     model: str | None = None,
     reasoning_effort: str | None = None,
 ) -> str:
@@ -67,6 +69,8 @@ def nim_tdd_green(
             target_file=target_file,
             test_command=test_command,
             repo_root=repo_root,
+            context_files=context_files,
+            max_tokens=max_tokens,
             model=model,
             reasoning_effort=reasoning_effort,
             interface="mcp",
