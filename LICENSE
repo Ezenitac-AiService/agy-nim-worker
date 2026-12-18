@@ -1,0 +1,29 @@
+MIT License
+
+Copyright (c) 2026 Ezenitac-AiService
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## Educational / AS-IS / No-Maintenance Notice (교육용·있는 그대로 제공 안내)
+
+- 본 저장소는 Antigravity(`agy`) + Spec Kit + NVIDIA NIM 원격 워커 아키텍처 연구 및 **교육/학습 목적**으로 공개되었습니다.
+- 본 소프트웨어와 문서는 **"있는 그대로(AS IS)"** 제공되며, **어떠한 공식 유지보수(maintenance), 기술 지원, 이슈 대응 또는 기능 업데이트도 제공하지 않습니다.**
+- 실제 환경에서 사용할 경우 API 키 보안, 요금/한도 관리 및 실행 안전에 대한 모든 책임은 사용자에게 있습니다.
