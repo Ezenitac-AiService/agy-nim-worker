@@ -71,6 +71,9 @@ def _run_test_command(argv: list[str], repo_root: Path, timeout_seconds: float) 
     env = os.environ.copy()
     # Prevent stale .pyc caching when tdd-green overwrites a module within the same second.
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    # Ensure repo_root is importable when invoking `pytest` directly in a fresh repo.
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else str(repo_root)
     try:
         proc = subprocess.run(
             argv,

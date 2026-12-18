@@ -103,3 +103,42 @@ def test_tdd_green_fails_after_3_iterations_with_tail(tmp_path: Path, monkeypatc
         assert res["iterations"] == 3
         assert res["last_error_tail"] is not None
         assert len(res["last_error_tail"]) > 0
+
+
+def test_tdd_green_pytest_imports_root_module_from_tests_subdir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / "tests" / "test_sub.py").write_text(
+        "from root_mod import double\ndef test_double():\n    assert double(4) == 8\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PATH", f"{Path(sys.executable).parent}:{Path('/usr/bin')}:{Path('/bin')}")
+
+    state = MockNimState(
+        chat_handler=lambda p, c: (
+            200,
+            {},
+            {"choices": [{"message": {"content": "def double(x: int) -> int:\n    return x * 2\n"}}]},
+        )
+    )
+    with MockNimServer(state) as srv:
+        monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-tdd-key")
+        monkeypatch.setenv("NIM_CONFIG_DIR", str(tmp_path / "cfg"))
+        monkeypatch.setenv("NIM_STATE_DIR", str(tmp_path / "state"))
+        monkeypatch.setenv("NIM_BASE_URL", srv.base_url)
+        monkeypatch.setenv("NIM_MODEL", "qwen/qwen4-35b-a3b")
+        monkeypatch.setenv("NIM_MIN_INTERVAL_SECONDS", "0")
+
+        res = run_tdd_green(
+            task_spec="Implement double(x: int) -> int",
+            test_files=["tests/test_sub.py"],
+            target_file="root_mod.py",
+            test_command="pytest -q tests/test_sub.py",
+            repo_root=str(repo),
+            interface="core",
+        )
+        assert res["ok"] is True
+        assert res["passed"] is True, res
+

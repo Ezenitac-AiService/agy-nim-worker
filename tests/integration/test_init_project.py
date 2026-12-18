@@ -210,3 +210,29 @@ def test_forbidden_paths_whitelist_warning_and_0644_secret_masking(tmp_path: Pat
     assert secret not in combined
     assert "0o644" in combined or "chmod 600" in combined
     assert "whitelist" in combined.lower() or "화이트리스트" in combined
+
+
+def test_specify_init_uses_noninteractive_force_and_script_py_flags(tmp_path: Path) -> None:
+    target = tmp_path / "speckit_flags_proj"
+    target.mkdir()
+    stub_bin = tmp_path / "stubs_specify"
+    stub_bin.mkdir()
+    args_log = tmp_path / "specify_args.txt"
+    _make_stub(
+        stub_bin,
+        "specify",
+        f'echo "$*" > "{args_log}"\nmkdir -p .specify/memory\nexit 0',
+    )
+
+    res = subprocess.run(
+        [str(SCRIPT), str(target), "--init-git", "--test-cmd", "pytest -q", "--non-interactive"],
+        env=_base_env(tmp_path, stub_bin),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, res.stderr
+    recorded = args_log.read_text(encoding="utf-8")
+    assert "--force" in recorded
+    assert "--script py" in recorded
+    assert "--ignore-agent-tools" in recorded

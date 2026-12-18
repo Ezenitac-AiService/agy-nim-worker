@@ -213,9 +213,9 @@ elif [[ -d "${TARGET_DIR}/.specify" ]]; then
   APPLIED_LIST+=(".specify/ (preserved)")
 elif command -v specify >/dev/null 2>&1; then
   if [[ "$DRY_RUN" == true ]]; then
-    echo "[dry-run] Would run: specify init --here --integration agy in $TARGET_DIR"
+    echo "[dry-run] Would run: specify init --here --integration agy --force --script py --ignore-agent-tools in $TARGET_DIR"
   else
-    (cd "$TARGET_DIR" && specify init --here --integration agy >/dev/null) || {
+    (cd "$TARGET_DIR" && specify init --here --integration agy --force --script py --ignore-agent-tools </dev/null >/dev/null) || {
       WARN_LIST+=("specify init failed; continuing with templates and skill setup")
     }
   fi
