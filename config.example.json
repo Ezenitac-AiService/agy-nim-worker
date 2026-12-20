@@ -1,0 +1,14 @@
+{
+  "local": {
+    "endpoint": "http://127.0.0.1:8080/v1",
+    "model": "local-model-id",
+    "allow_private_lan_http": false,
+    "min_interval_sec": 0.0
+  },
+  "nim-cloud": {
+    "endpoint": "https://integrate.api.nvidia.com/v1",
+    "model": "qwen/qwen4-35b-a3b",
+    "allow_external_send": false,
+    "min_interval_sec": 1.6
+  }
+}
