@@ -113,6 +113,7 @@ agy mcp list
 > **중요 실측 대조 & 보안 경계 (`010`)**
 > - **독립 배치(`case-06-batch-ab`)**: `-31.68%` 가중 비용 절감 (`70.19s`).
 > - **강결합 웹앱(`case-07-board-ab`, `gemini-helium-medium`)**: 순차 `nim_ask` 왕복 및 5분 캐시 TTL 초과(`403.74s` vs `40.72s`)로 **`+13.59% ~ +24.10%` 비용 역전**(9.9배 느림).
+> - **독립 4모듈 RAG 툴킷(`case-08-rag-toolkit-ab`, `gemini-helium-medium`)**: 단독 **14/14 PASS (`86.10s`, 932줄)**, `arm_b_nim`/`arm_b_groq` **`0/4` 실패(`201~207s`)** — 호스트 `profiles` 미등록·MCP 타임아웃 리스크 실증 ([상세](docs/RAG_TOOLKIT_AB_REPORT.md)).
 > - **보안 경계**: `local`/`team_gpu`는 **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**를 의미하며, 프론티어 에이전트의 파일 읽기 차단을 OS 수준으로 강제하지 않습니다.
 > - 상세 정본: [docs/BOARD_AB_AND_PRIVACY_REALITY.md](docs/BOARD_AB_AND_PRIVACY_REALITY.md)
 

@@ -1,0 +1,107 @@
+[
+  {
+    "arm": "arm_a_solo",
+    "model": "gemini-helium-medium",
+    "worker_profile": null,
+    "batch_mode": "solo",
+    "returncode": 0,
+    "wall_seconds": 86.1,
+    "inner_duration_seconds": 81.306379,
+    "ttl_status": "safe_le_180s",
+    "lines_by_file": {
+      "chunker.py": 235,
+      "bm25_index.py": 249,
+      "log_sanitizer.py": 231,
+      "eval_metrics.py": 217
+    },
+    "generated_total_lines": 932,
+    "tokens": {
+      "input_tokens": 50599,
+      "output_tokens": 13713,
+      "thinking_tokens": 2604,
+      "cache_read_tokens": 272251,
+      "total_tokens": 64312
+    },
+    "weighted_cost": {
+      "w_1_02_4": 159901.2,
+      "w_1_01_5": 146389.1,
+      "w_gemini4_1_005_5": 132776.55
+    },
+    "pytest_passed": true,
+    "hashes_unchanged": true,
+    "pytest_summary": "14 passed in 0.01s",
+    "pytest_returncode": 0,
+    "stderr_tail": "",
+    "env_note": null
+  },
+  {
+    "arm": "arm_b_nim",
+    "model": "gemini-helium-medium",
+    "worker_profile": "nim",
+    "batch_mode": "single_4",
+    "returncode": 0,
+    "wall_seconds": 207.38,
+    "inner_duration_seconds": 203.256529,
+    "ttl_status": "warn_181_300s",
+    "lines_by_file": {
+      "chunker.py": 1,
+      "bm25_index.py": 1,
+      "log_sanitizer.py": 1,
+      "eval_metrics.py": 1
+    },
+    "generated_total_lines": 4,
+    "tokens": {
+      "input_tokens": 37173,
+      "output_tokens": 2436,
+      "thinking_tokens": 917,
+      "cache_read_tokens": 46403,
+      "total_tokens": 39609
+    },
+    "weighted_cost": {
+      "w_1_02_4": 56197.6,
+      "w_1_01_5": 53993.3,
+      "w_gemini4_1_005_5": 51673.15
+    },
+    "pytest_passed": false,
+    "hashes_unchanged": true,
+    "pytest_summary": "4 errors in 0.06s",
+    "pytest_returncode": 2,
+    "stderr_tail": "",
+    "env_note": null
+  },
+  {
+    "arm": "arm_b_groq",
+    "model": "gemini-helium-medium",
+    "worker_profile": "groq",
+    "batch_mode": "single_4",
+    "returncode": 0,
+    "wall_seconds": 201.08,
+    "inner_duration_seconds": 196.134967,
+    "ttl_status": "warn_181_300s",
+    "lines_by_file": {
+      "chunker.py": 1,
+      "bm25_index.py": 1,
+      "log_sanitizer.py": 1,
+      "eval_metrics.py": 1
+    },
+    "generated_total_lines": 4,
+    "tokens": {
+      "input_tokens": 32533,
+      "output_tokens": 2165,
+      "thinking_tokens": 907,
+      "cache_read_tokens": 21786,
+      "total_tokens": 34698
+    },
+    "weighted_cost": {
+      "w_1_02_4": 45550.2,
+      "w_1_01_5": 45536.6,
+      "w_gemini4_1_005_5": 44447.3
+    },
+    "pytest_passed": false,
+    "hashes_unchanged": true,
+    "pytest_summary": "4 errors in 0.06s",
+    "pytest_returncode": 2,
+    "stderr_tail": "",
+    "env_note": "If arm_b_groq MCP did not inherit GROQ_API_KEY, run nim_worker.py tdd-batch --profile groq."
+  }
+]
