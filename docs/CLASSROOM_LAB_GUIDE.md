@@ -308,9 +308,9 @@ def test_sample_order_calc():
       .venv/bin/python .agents/skills/nim-worker/scripts/nim_worker.py tdd-batch \
       --tasks-file tasks.json --repo-root . --profile groq
     ```
-- **팀 사내 LAN RTX 3060 (`team_gpu`, 코드 외부 비노출)**:
+- **팀 사내 LAN RTX 3060 (`team_gpu`, 워커 생성 트래픽 0바이트)**:
   - `config.json`에 `"allow_private_lan_http": true`, `"api_key_required": false` 설정
-  - Ollama `gemma4` 사용 시 반드시 **`--reasoning-effort none`** (MCP에서는 `reasoning_effort="none"`)을 지정해 추론 토큰 과다 생성을 끄면 약 10배 빨라집니다(클라우드 전송 **0바이트**).
+  - Ollama `gemma4` 사용 시 반드시 **`--reasoning-effort none`** (MCP에서는 `reasoning_effort="none"`)을 지정해 추론 토큰 과다 생성을 끄면 약 10배 빨라집니다(**워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**).
     ```bash
     .venv/bin/python .agents/skills/nim-worker/scripts/nim_worker.py tdd-batch \
       --tasks-file tasks.json --repo-root . --profile team_gpu --reasoning-effort none
@@ -326,3 +326,32 @@ def test_sample_order_calc():
 | `HTTP 413` 또는 `429` (Groq) | Groq `8,000 TPM` 한도 초과 | `config.json`의 `groq` 프로필에 `"max_tokens_cap": 2048`, `"min_interval_seconds": 8.0` 유지 및 개인 키 사용 |
 | `No route to host` (`team_gpu`) | macOS 로컬 네트워크 권한 미허용 또는 서버 포트/방화벽 | macOS `설정 → 개인정보 보호 및 보안 → 로컬 네트워크` 허용 및 서버 `11434/tcp` 확인 |
 | `quality_gate` Hard-Fail (`0 passed` / `skipped` / `tampered`) | 테스트 0건 통과, `pytest.skip()` 주입, 또는 테스트 파일 수정 시도 | 워커가 테스트를 건드리지 않았는지 확인하고 테스트·명세를 명확히 보완 후 재시도 |
+
+---
+
+## 6. 실측 사례 연구: 언제 위임하고, 언제 단독 처리하며, 보안 한계는 어디인가?
+
+> 전체 실측 수치·원인 분석·보안 경계 정본: [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md)
+
+### 6.1 비용 역전 사례 연구 (`case-06-batch-ab` vs `case-07-board-ab`)
+
+| 실험 ID | 작업 구조 | 호출 방식 | 가중 비용 변화 | 소요 시간 | 교훈 |
+|---|---|---|---:|---:|---|
+| **`case-06-batch-ab`** | 독립 모듈 3개 + 분리 테스트 | `nim_tdd_batch` | **`-31.68%` 절감** | `70.19s` vs `23.32s` | 배치·실패 로그 격리 시 유효 |
+| **`case-07-board-ab`** | 강결합 웹앱 5파일 + 단일 공유 테스트 (`gemini-helium-medium`) | `nim_ask` 4회 순차 | **`+13.04% ~ +24.10%` 역전** | **`403.74s`** vs `40.72s` | 강결합 중소형 앱은 단독 실행이 유리 |
+
+### 6.2 위임 판정 체크리스트 (실습 시작 전 1분 점검)
+
+| 점검 항목 | `Frontier Solo` (단독 처리) | `nim_tdd_batch` (배치 위임) | `Air-gapped / Local-only Agent` |
+|---|---|---|---|
+| **1. 결합도 (`coupling`)** | 파일 간 강결합·단일 공유 테스트 | **독립 파일 2–4개 + 분리 테스트** | 기밀·규정 준수 프로젝트 |
+| **2. 규모 (`scale`)** | 150줄 미만 단일 수정 또는 중소형 통합 앱 | **단일 150줄+ / 배치 총 150줄+ / 10KB+ 컨텍스트** | 전체 실행·추론 평면 격리 필수 |
+| **3. TTL 예산 (`ttl_budget`)** | 예상 소요 300초 초과 위험(캐시 만료) | **`<= 180s`** (5분 프롬프트 캐시 TTL 안전 마진) | 외부 캐시 TTL 해당 없음 |
+| **4. 민감도 (`sensitivity`)** | 일반/교육용 공개 코드 | 일반/교육용(`local`/`team_gpu`는 워커 트래픽만 0바이트) | **전체 워크플로우 비노출 필요** |
+
+- **실패/타임아웃 에스컬레이션 규칙**: `nim_tdd_batch` 실행 중 `HTTP 413`/`429` 또는 `180s` 타임아웃이 발생하면 무한 재시도하지 말고 **즉시 `Frontier Solo`로 전환하거나 태스크를 더 작게 분할**하세요.
+
+### 6.3 수업 토론 포인트: “로컬 워커면 프론티어는 코드를 절대 못 보는가?”
+
+1. **정답은 “아니요”입니다.** 프론티어 에이전트(`agy`)는 동일 워크스페이스 읽기 권한을 보유하며, 테스트·명세·심볼 계약을 직접 작성·열람합니다.
+2. **토론 질문**: *“우리 팀 프로젝트의 독점 API 시그니처와 비즈니스 규칙이 테스트 코드에 적혀 있다면, `team_gpu` 프로필만으로 충분할까요? 아니면 실행·추론 평면을 모두 분리한 `Air-gapped / Local-only Agent` 또는 엔터프라이즈 ZDR/VPC 환경이 필요할까요?”*

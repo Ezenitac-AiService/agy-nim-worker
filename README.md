@@ -108,12 +108,19 @@ agy mcp list
 | **`groq`** | `qwen/qwen3.8-27b` (`cap=2048`, `8.0s`) | `public_https` | **3/3 PASS** (`1/1/1`) | 24.97s | **4,116 (최소)** | 2 | 원격(민감 차단) |
 | **`groq`** | `openai/gpt-oss-20b` (`cap=2048`, `8.0s`) | `public_https` | **3/3 PASS** (`1/1/1`) | **24.51s (최속)** | 5,713 | 1 | 원격(민감 차단) |
 | **`groq`** | `openai/gpt-oss-120b` (`cap=2048`, `8.0s`) | `public_https` | **3/3 PASS** (`1/1/1`) | 27.21s | 6,001 | 1 | 원격(민감 차단) |
-| **`team_gpu`** | `gemma4` 12B (`reasoning_effort="none"`, RTX 3060) | **`private_lan`** | **3/3 PASS** (`1/2/1` 자가수정) | **69.05s** | 7,262 | **0** | **0바이트 (완전 사내)** |
+| **`team_gpu`** | `gemma4` 12B (`reasoning_effort="none"`, RTX 3060) | **`private_lan`** | **3/3 PASS** (`1/2/1` 자가수정) | **69.05s** | 7,262 | **0** | **워커 트래픽 0바이트 (사내 LAN)** |
+
+> **중요 실측 대조 & 보안 경계 (`010`)**
+> - **독립 배치(`case-06-batch-ab`)**: `-31.68%` 가중 비용 절감 (`70.19s`).
+> - **강결합 웹앱(`case-07-board-ab`, `gemini-helium-medium`)**: 순차 `nim_ask` 왕복 및 5분 캐시 TTL 초과(`403.74s` vs `40.72s`)로 **`+13.59% ~ +24.10%` 비용 역전**(9.9배 느림).
+> - **보안 경계**: `local`/`team_gpu`는 **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**를 의미하며, 프론티어 에이전트의 파일 읽기 차단을 OS 수준으로 강제하지 않습니다.
+> - 상세 정본: [docs/BOARD_AB_AND_PRIVACY_REALITY.md](docs/BOARD_AB_AND_PRIVACY_REALITY.md)
 
 ---
 
 ## 5. 상세 문서
 
+- **실측 비용 역전 검증 & 코드 비노출 현실 정본 (`010`)**: [docs/BOARD_AB_AND_PRIVACY_REALITY.md](docs/BOARD_AB_AND_PRIVACY_REALITY.md)
 - **훈련생 실전 실습 안내서 (환경 구성 → Spec Kit → `/speckit-implement` 워커 호출 전체 흐름)**: [docs/CLASSROOM_LAB_GUIDE.md](docs/CLASSROOM_LAB_GUIDE.md)
 - **훈련생 5분 실습 치트시트 (`nim` · `groq` · `team_gpu`)**: [docs/CLASSROOM_QUICKSTART.md](docs/CLASSROOM_QUICKSTART.md)
 - **전체 프로젝트 최종 결과 보고서 (`001`–`007` 종합)**: [docs/FINAL_PROJECT_REPORT.md](docs/FINAL_PROJECT_REPORT.md)

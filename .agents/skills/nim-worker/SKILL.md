@@ -12,7 +12,7 @@ description: >-
 1. **Secret Hygiene**: Never read, print, or transmit `NVIDIA_API_KEY`, `GROQ_API_KEY`, or `~/.config/nim-worker/api_key`.
 2. **Delegation Threshold**: Delegate only `>=150` line implementations, multi-task GREEN batches (`tdd-batch`, 2–4 tasks, `180s` timeout), or `>=10KB` context tasks. Handle small edits and complex debugging directly.
 3. **Zero Re-Read**: When `passed=true`, trust the `<=1KB` `quality_gate` summary (`diff_stat`, `public_symbols`, `warning_count`); do NOT `read_file` passing generated files.
-4. **Profile Switching**: Use `--profile nim` (classroom), `--profile groq` (fast, 8k TPM cap), or `--profile local` / `--profile team_gpu` (zero cloud leakage).
+4. **Profile Switching**: Use `--profile nim` (classroom), `--profile groq` (fast, 8k TPM cap), or `--profile local` / `--profile team_gpu` (worker-only local/LAN traffic; frontier/tests/specs separate).
 
 ## Commands
 - `python3 .agents/skills/nim-worker/scripts/nim_worker.py status [--profile <name>]` (first setup or troubleshooting only)

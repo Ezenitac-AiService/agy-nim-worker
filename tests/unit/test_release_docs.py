@@ -13,6 +13,26 @@ RELEASE_DOCS = [
     REPO_ROOT / "docs" / "VERIFICATION_AND_AUDIT.md",
     REPO_ROOT / "docs" / "CLASSROOM_LAB_GUIDE.md",
 ]
+HYGIENE_SCOPE_FILES = [
+    REPO_ROOT / "docs" / "BOARD_AB_AND_PRIVACY_REALITY.md",
+    REPO_ROOT / "README.md",
+    REPO_ROOT / "docs" / "FINAL_PROJECT_REPORT.md",
+    REPO_ROOT / "docs" / "CLASSROOM_LAB_GUIDE.md",
+    REPO_ROOT / "docs" / "CLASSROOM_QUICKSTART.md",
+    REPO_ROOT / "specs" / "007-worker-token-efficiency" / "efficiency-benchmark-report.md",
+    REPO_ROOT / "templates" / "GEMINI.md.template",
+    REPO_ROOT / ".agents" / "skills" / "nim-worker" / "SKILL.md",
+]
+FORBIDDEN_LITERALS = [
+    "완전 사내",
+    "완전 로컬",
+    "클라우드 전송 0바이트로 동일",
+]
+FORBIDDEN_REGEXES = [
+    re.compile(r"zero[\s-]+cloud[\s-]+leakage", re.IGNORECASE),
+    re.compile(r"(클라우드|외부)\s*(코드\s*)?전송\s*\*{0,2}0바이트\*{0,2}"),
+    re.compile(r"코드\s*외부\s*비노출"),
+]
 
 
 def test_required_release_documents_exist() -> None:
@@ -93,3 +113,95 @@ def test_classroom_lab_guide_covers_end_to_end_flow_and_is_linked() -> None:
         "3부",
     ]:
         assert required_token in guide, f"CLASSROOM_LAB_GUIDE.md missing: {required_token}"
+
+
+def test_board_ab_and_privacy_reality_ssot_complete() -> None:
+    ssot = REPO_ROOT / "docs" / "BOARD_AB_AND_PRIVACY_REALITY.md"
+    assert ssot.exists(), f"Missing canonical SSOT doc: {ssot}"
+    text = ssot.read_text(encoding="utf-8")
+    for token in [
+        "case-06-batch-ab",
+        "case-07-board-ab",
+        "-31.68%",
+        "40.72",
+        "403.74",
+        "25,671",
+        "60,911",
+        "505",
+        "963",
+        "+24.10%",
+        "+13.59%",
+        "+13.04%",
+        "0.05",
+        "2027-01-12",
+        "1.25",
+        "n=1",
+        "nim_ask",
+        "아니요",
+        "read_file",
+        "프롬프트",
+        "ASI03",
+        "ASI06",
+        "ZDR",
+        "에어갭",
+        "VPC",
+    ]:
+        assert token in text, f"BOARD_AB_AND_PRIVACY_REALITY.md missing: {token}"
+
+
+def test_hygiene_scope_no_forbidden_privacy_phrases_or_leaks() -> None:
+    link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+    violations: list[str] = []
+    for path in HYGIENE_SCOPE_FILES:
+        assert path.exists(), f"Missing scoped file: {path}"
+        text = path.read_text(encoding="utf-8")
+        for needle in ("/Users/dev/", "nvapi-", "gsk_", "192.168.0.175"):
+            if needle in text:
+                violations.append(f"{path.name}: leaked {needle!r}")
+        for lit in FORBIDDEN_LITERALS:
+            if lit in text:
+                violations.append(f"{path.name}: forbidden literal {lit!r}")
+        for rx in FORBIDDEN_REGEXES:
+            match = rx.search(text)
+            if match:
+                violations.append(f"{path.name}: forbidden pattern {match.group(0)!r}")
+        if path.suffix == ".md":
+            for target in link_re.findall(text):
+                if target.startswith(("http://", "https://", "mailto:", "#")):
+                    continue
+                clean_target = target.split("#", 1)[0]
+                if not clean_target:
+                    continue
+                resolved = (path.parent / clean_target).resolve()
+                if not resolved.exists():
+                    violations.append(f"{path.name}: broken relative link {target!r}")
+    assert not violations, "Hygiene/link violations:\n" + "\n".join(violations)
+
+
+def test_classroom_lab_guide_delegation_checklist_and_links() -> None:
+    guide = (REPO_ROOT / "docs" / "CLASSROOM_LAB_GUIDE.md").read_text(encoding="utf-8")
+    for token in [
+        "BOARD_AB_AND_PRIVACY_REALITY.md",
+        "case-07-board-ab",
+        "case-06-batch-ab",
+        "Frontier Solo",
+        "nim_tdd_batch",
+        "Air-gapped",
+        "413",
+        "429",
+        "180",
+    ]:
+        assert token in guide, f"CLASSROOM_LAB_GUIDE.md missing checklist/case token: {token}"
+
+
+def test_readme_links_board_ab_ssot_and_shows_contrast() -> None:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    for token in [
+        "docs/BOARD_AB_AND_PRIVACY_REALITY.md",
+        "case-06-batch-ab",
+        "case-07-board-ab",
+        "-31.68%",
+        "+13.59%",
+        "+24.10%",
+    ]:
+        assert token in readme, f"README.md missing contrast/link token: {token}"

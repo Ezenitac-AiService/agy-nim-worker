@@ -7,5 +7,5 @@
 
 ## 2. Zero Re-Read & Escalation Discipline
 - When `nim_tdd_batch` / `nim_tdd_green` returns `passed=true`, accept via its `<=1KB` `quality_gate` summary (`git diff --stat`, `public_symbols`, `warning_count`). **Do NOT call `read_file` on passing generated files**; defer refactoring judgment to feature checkpoints.
-- Use `profile="local"` / `profile="team_gpu"` for zero-cloud-leakage local/LAN execution, or `profile="nim"` / `profile="groq"` for zero-hardware classroom practice.
+- Use `profile="local"` / `profile="team_gpu"` for worker-only local/LAN traffic (frontier/tests/specs separate), or `profile="nim"` / `profile="groq"` for zero-hardware classroom practice.
 - If a task fails after 3 iterations or hits HTTP 413/429/timeout, stop and escalate cleanly.

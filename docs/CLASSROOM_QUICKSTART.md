@@ -1,7 +1,7 @@
 # 훈련생 5분 실습 치트시트 (`CLASSROOM_QUICKSTART`)
 
 > **대상**: GPU 제약 환경(예: GTX 960 2GB)의 20명 정원 ML/DL/LLM/RAG 과정 훈련생  
-> **목표**: ① 무료 클라우드(`nim` 또는 `groq`)로 SDD+TDD 오케스트레이터-워커 실습 → ② 팀 공유 LAN GPU 서버(`team_gpu`, RTX 3060 12GB 등)로 **코드 외부 비노출** 실무 전환
+> **목표**: ① 무료 클라우드(`nim` 또는 `groq`)로 SDD+TDD 오케스트레이터-워커 실습 → ② 팀 공유 LAN GPU 서버(`team_gpu`, RTX 3060 12GB 등)로 **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)** 실무 전환
 
 ---
 
@@ -103,7 +103,7 @@ read -rs -p "NVIDIA API Key: " K && printf '%s\n' "$K" > ~/.config/nim-worker/ap
 ### 권장 실행 패턴
 1. **프론티어(`agy`)**: 스펙 작성 → 실패 테스트(`[TEST]`) 작성
 2. **워커(`nim_tdd_batch`)**: 2–4개 GREEN 태스크를 **1회 배치 호출** (`batch_timeout_seconds=180.0`)
-   - 팀 LAN `gemma4` 사용 시 **`reasoning_effort="none"`** 지정 (10배 가속, 외부 코드 전송 **0바이트**)
+   - 팀 LAN `gemma4` 사용 시 **`reasoning_effort="none"`** 지정 (10배 가속, **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**)
    - Groq 사용 시 셸에서 `export GROQ_API_KEY="$(cat ~/.config/nim-worker/groq_api_key)"` 후 `profile="groq"`
 3. **프론티어 수용**: `<=1KB` `quality_gate` 요약(`diff_stat`, `public_symbols`, `warning_count`)만 확인하고 **통과 파일 `read_file` 금지**
 
