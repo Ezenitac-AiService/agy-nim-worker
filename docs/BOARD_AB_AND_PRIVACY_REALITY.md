@@ -23,7 +23,7 @@
 |---|---|---|---:|---:|---|
 | **`case-06-batch-ab`** | **독립 모듈 3개** + 각각 분리된 테스트 | `nim_tdd_batch` | **`-31.68%` 절감** | `70.19s` vs `23.32s` | 배치·대량 로그 격리 구간에서 유효 |
 | **`case-07-board-ab`** | **강결합 웹앱 5파일** + 단일 공유 테스트 | `nim_ask` 4회 순차 | **`+13.04% ~ +24.10%` 손해** | **`403.74s`** vs `40.72s` (**9.9배 느림**) | 프론티어 단독 처리가 비용·속도·간결성 모두 유리 |
-| **`case-08-rag-toolkit-ab`** | **독립 4모듈(932줄)** + 분리 테스트 | `nim_tdd_batch` (`single_4` / `split_2x2`) | **비교 불가 (`Kill`, 미완)** | `201~409s` vs **`86.10s`** | 단독 **14/14 PASS**; NIM 타임아웃(3회)·Groq **`OTPM 1,000`**(`429` 16회) 한계 실증 ([상세](./RAG_TOOLKIT_AB_REPORT.md)) |
+| **`case-08-rag-toolkit-ab`** | **독립 4모듈(932줄)** + 분리 테스트 | `nim_tdd_batch` (`single_4` / `split_2x2`) | **판정 보류 (`Inconclusive`)** | `201~473s` vs `86.10s` | NIM `chunker.py` 1회차 PASS(`38.7s`) 후 MCP 3분 타임아웃·Groq `OTPM 1,000`/`max_tokens_cap=2048` 추론 절단으로 아키텍처 판정 보류 ([상세](./RAG_TOOLKIT_AB_REPORT.md)) |
 
 ### 2.2 `case-07-board-ab` 상세 실측 (`gemini-helium-medium`)
 
