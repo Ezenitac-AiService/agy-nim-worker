@@ -162,9 +162,61 @@ def _line_counts(ws: Path) -> dict[str, int]:
     return counts
 
 
+def _usage_log_path() -> Path:
+    return Path.home() / ".local" / "state" / "nim-worker" / "usage.jsonl"
+
+
+def _read_usage_lines(path: Path) -> list[str]:
+    try:
+        if not path.exists():
+            return []
+        return path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+
+
+def _summarize_worker_usage(lines: list[str]) -> dict[str, int]:
+    calls = 0
+    retries = 0
+    prompt_tokens = 0
+    completion_tokens = 0
+    duration_ms = 0
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(rec, dict):
+            continue
+        calls += 1
+        retries += int(rec.get("retries") or 0)
+        prompt_tokens += int(rec.get("prompt_tokens") or 0)
+        completion_tokens += int(rec.get("completion_tokens") or 0)
+        duration_ms += int(rec.get("duration_ms") or 0)
+    return {
+        "calls": calls,
+        "retries": retries,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "duration_ms": duration_ms,
+    }
+
+
+def _sanitize_response_tail(raw: Any, limit: int = 500) -> str:
+    text = str(raw or "").strip()
+    if len(text) > limit:
+        text = text[-limit:]
+    return text.replace(str(Path.home()), "~")
+
+
 def _execute_arm(plan: dict[str, Any], work_root: Path, timeout_sec: int) -> dict[str, Any]:
     ws = work_root / plan["arm"]
     baseline_tests = _prepare_arm_workspace(ws)
+    usage_path = _usage_log_path()
+    before_usage_count = len(_read_usage_lines(usage_path))
     env = os.environ.copy()
     if plan["worker_profile"] == "groq":
         groq_key = _load_groq_key_if_present()
@@ -185,6 +237,8 @@ def _execute_arm(plan: dict[str, Any], work_root: Path, timeout_sec: int) -> dic
     t0 = time.monotonic()
     proc = subprocess.run(cmd, cwd=ws, env=env, capture_output=True, text=True, timeout=timeout_sec + 30)
     wall = round(time.monotonic() - t0, 2)
+    after_usage_lines = _read_usage_lines(usage_path)
+    worker_usage = _summarize_worker_usage(after_usage_lines[before_usage_count:])
 
     agy_json: dict[str, Any] = {}
     try:
@@ -208,6 +262,8 @@ def _execute_arm(plan: dict[str, Any], work_root: Path, timeout_sec: int) -> dic
         "generated_total_lines": sum(lines_by_file.values()),
         "tokens": usage or {},
         "weighted_cost": _weighted_costs(usage or {}),
+        "worker_usage": worker_usage,
+        "response_tail": _sanitize_response_tail(agy_json.get("response")),
         **grade,
         "stderr_tail": proc.stderr[-400:] if proc.stderr else "",
         "env_note": (

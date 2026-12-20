@@ -108,3 +108,34 @@ def test_fixture_hygiene_no_personal_paths_or_secrets() -> None:
         text = path.read_text(encoding="utf-8")
         for needle in ("/Users/dev/", "nvapi-", "gsk_", "192.168.0.175"):
             assert needle not in text, f"Leaked {needle!r} in {path}"
+
+
+def test_run_benchmark_worker_usage_summary_and_fallback() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "case08_run_benchmark", FIXTURE_DIR / "run_benchmark.py"
+    )
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    summary = mod._summarize_worker_usage(
+        [
+            json.dumps({"retries": 1, "prompt_tokens": 100, "completion_tokens": 50, "duration_ms": 1200}),
+            "{malformed json",
+            json.dumps({"retries": 0, "prompt_tokens": 200, "completion_tokens": 80, "duration_ms": 800}),
+            "",
+        ]
+    )
+    assert summary == {
+        "calls": 2,
+        "retries": 1,
+        "prompt_tokens": 300,
+        "completion_tokens": 130,
+        "duration_ms": 2000,
+    }
+    assert mod._read_usage_lines(FIXTURE_DIR / "does-not-exist.jsonl") == []
+    sanitized = mod._sanitize_response_tail(f"ok {Path.home()}/repo")
+    assert str(Path.home()) not in sanitized
+    assert "~/repo" in sanitized

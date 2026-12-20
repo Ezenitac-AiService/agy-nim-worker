@@ -71,6 +71,14 @@
 
 ---
 
+## Phase 6: Convergence
+
+- [X] T018 Extend `benchmarks/case-08-rag-toolkit-ab/run_benchmark.py` to capture sanitized `agy_json["response"]` tail and per-arm `worker_usage` (`calls`, `retries`, `prompt_tokens`, `completion_tokens`, `duration_ms`) aggregated from `usage.jsonl` per FR-005, SC-003 (missing)
+- [X] T019 After explicit user approval (and configuring `nim`/`groq` `profiles` in `~/.config/nim-worker/config.json` or using Skill CLI `nim_worker.py tdd-batch`), execute the `split_2x2` retry for `arm_b_nim` and `arm_b_groq` and record actual passing/failing metrics in `specs/011-rag-toolkit-batch-ab/results.json` per FR-005, SC-001, T013 (partial)
+- [X] T020 Update `docs/RAG_TOOLKIT_AB_REPORT.md`, `docs/BOARD_AB_AND_PRIVACY_REALITY.md`, and `README.md` with the `split_2x2` retry measurements and final `Go / Pivot / Kill` verdict, then verify `.venv/bin/pytest -q` and hygiene grep before pushing per FR-006, SC-004, T014 (partial)
+
+---
+
 ## Dependencies & Execution Order
 
 - **T001 → T002 → T003** (TDD Red gate)
