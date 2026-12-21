@@ -79,6 +79,16 @@
 
 ---
 
+## Phase 7: Convergence (Documentation Completeness)
+
+- [X] T021 Update `docs/FINAL_PROJECT_REPORT.md` to cover `008`–`011` (`CLASSROOM_LAB_GUIDE`, `readonly-scout`, `case-07-board-ab`, `case-08-rag-toolkit-ab` `-57.45% ~ -61.30%` `Go` result, and `MCP 3m0s` → `Skill CLI` finding) and refresh stale `92 passed` count to `110 passed` per FR-006, SC-004 (partial)
+- [X] T022 Update `docs/CLASSROOM_LAB_GUIDE.md` to add `case-08-rag-toolkit-ab` to Section 6 matrix, document the `Skill CLI tdd-batch --batch-timeout 360` workaround for `agy` MCP `3m0s` timeout, add Groq `OTPM 1,000` & `gpt-oss-20b` `max_tokens_cap=2048` troubleshooting notes, and refresh stale `92 tests` count to `110 tests` per FR-006, SC-004 (partial)
+- [X] T023 Update `README.md` Section 5 (`상세 문서`) to add direct links to `docs/RAG_TOOLKIT_AB_REPORT.md`, `benchmarks/case-08-rag-toolkit-ab/`, and `specs/011-rag-toolkit-batch-ab/results_summary.json` per FR-006, SC-004 (missing)
+- [X] T024 Update `docs/RAG_TOOLKIT_AB_REPORT.md` and `docs/BOARD_AB_AND_PRIVACY_REALITY.md` to cross-link each other and `specs/011-rag-toolkit-batch-ab/results_summary.json`, and note the bare JSON array format (`[...]`) required by `nim_worker.py tdd-batch --tasks-file` per FR-006, FR-008 (partial)
+- [X] T025 Refresh stale `92 tests` note to `110 tests` in `docs/CLASSROOM_QUICKSTART.md` (single numeric update, preserving structure/commands), then run `.venv/bin/pytest -q tests/unit/test_release_docs.py tests/unit/test_case08_fixture.py`, hygiene grep, and push to `origin/main` per SC-005 (partial)
+
+---
+
 ## Dependencies & Execution Order
 
 - **T001 → T002 → T003** (TDD Red gate)

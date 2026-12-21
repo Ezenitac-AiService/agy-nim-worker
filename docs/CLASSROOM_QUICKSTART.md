@@ -12,7 +12,7 @@ git clone https://github.com/Ezenitac-AiService/agy-nim-worker.git
 cd agy-nim-worker
 uv venv --python 3.12 .venv
 uv pip install -e ".[dev]" --python .venv/bin/python
-.venv/bin/pytest -q   # API 키 없이 92 tests 전체 통과 확인
+.venv/bin/pytest -q   # API 키 없이 110 tests 전체 통과 확인
 ```
 
 ---

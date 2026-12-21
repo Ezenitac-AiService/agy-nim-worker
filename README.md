@@ -121,10 +121,13 @@ agy mcp list
 
 ## 5. 상세 문서
 
+- **독립 4-모듈 RAG 툴킷 실측 리포트 (`011`, `-57.45% ~ -61.30%`, `Go`)**: [docs/RAG_TOOLKIT_AB_REPORT.md](docs/RAG_TOOLKIT_AB_REPORT.md)
+- **재현용 `case-08` 픽스처 (빈 스텁 + 동결 테스트 + `run_benchmark.py`)**: [benchmarks/case-08-rag-toolkit-ab/](benchmarks/case-08-rag-toolkit-ab/)
+- **`case-08` 통합 실측 결과 JSON (단일 정본)**: [specs/011-rag-toolkit-batch-ab/results_summary.json](specs/011-rag-toolkit-batch-ab/results_summary.json)
 - **실측 비용 역전 검증 & 코드 비노출 현실 정본 (`010`)**: [docs/BOARD_AB_AND_PRIVACY_REALITY.md](docs/BOARD_AB_AND_PRIVACY_REALITY.md)
 - **훈련생 실전 실습 안내서 (환경 구성 → Spec Kit → `/speckit-implement` 워커 호출 전체 흐름)**: [docs/CLASSROOM_LAB_GUIDE.md](docs/CLASSROOM_LAB_GUIDE.md)
 - **훈련생 5분 실습 치트시트 (`nim` · `groq` · `team_gpu`)**: [docs/CLASSROOM_QUICKSTART.md](docs/CLASSROOM_QUICKSTART.md)
-- **전체 프로젝트 최종 결과 보고서 (`001`–`007` 종합)**: [docs/FINAL_PROJECT_REPORT.md](docs/FINAL_PROJECT_REPORT.md)
+- **전체 프로젝트 최종 결과 보고서 (`001`–`011` 종합)**: [docs/FINAL_PROJECT_REPORT.md](docs/FINAL_PROJECT_REPORT.md)
 - **프로젝트 아키텍처 및 보안 설계**: [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md)
 - **검토·검증·분석 및 모델 벤치마크 종합**: [docs/VERIFICATION_AND_AUDIT.md](docs/VERIFICATION_AND_AUDIT.md)
 - **프론티어 vs 워커 토큰 절감 실증 리포트 (`006`)**: [specs/006-token-savings-eval/token-savings-report.md](specs/006-token-savings-eval/token-savings-report.md)

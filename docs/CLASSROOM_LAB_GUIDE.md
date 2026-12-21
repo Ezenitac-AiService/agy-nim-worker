@@ -13,7 +13,7 @@ git clone https://github.com/Ezenitac-AiService/agy-nim-worker.git
 cd agy-nim-worker
 uv venv --python 3.12 .venv
 uv pip install -e ".[dev]" --python .venv/bin/python
-.venv/bin/pytest -q   # 92 tests 전체 통과 확인
+.venv/bin/pytest -q   # 110 tests 전체 통과 확인
 ```
 
 ### 1.2 개인 API 키 `0600` 저장 & 3종 프로필 설정 (`~/.config/nim-worker/`)
@@ -326,6 +326,8 @@ def test_sample_order_calc():
 | `HTTP 413` 또는 `429` (Groq) | Groq `8,000 TPM` 한도 초과 | `config.json`의 `groq` 프로필에 `"max_tokens_cap": 2048`, `"min_interval_seconds": 8.0` 유지 및 개인 키 사용 |
 | `No route to host` (`team_gpu`) | macOS 로컬 네트워크 권한 미허용 또는 서버 포트/방화벽 | macOS `설정 → 개인정보 보호 및 보안 → 로컬 네트워크` 허용 및 서버 `11434/tcp` 확인 |
 | `quality_gate` Hard-Fail (`0 passed` / `skipped` / `tampered`) | 테스트 0건 통과, `pytest.skip()` 주입, 또는 테스트 파일 수정 시도 | 워커가 테스트를 건드리지 않았는지 확인하고 테스트·명세를 명확히 보완 후 재시도 |
+| `agy` MCP `3m0s` 타임아웃 (4개+ 대형 배치) | MCP 클라이언트 기본 하드 타임아웃(180s)이 먼저 발동 | **`nim_worker.py tdd-batch --tasks-file tasks.json --batch-timeout 360`** Skill CLI 경로로 실행 *(파일은 `{"tasks":[...]}`가 아닌 **JSON 배열 `[...]`** 형식)* |
+| Groq `HTTP 429` (`OTPM Limit 1000`) / 코드 절단 | `qwen3.8-27b` 분당 출력 토큰(`OTPM`) 1,000 제한 / `gpt-oss-20b`의 `max_tokens_cap=2048` 추론 토큰 소진 | `qwen3.8-27b`는 1,000 출력 토큰 이내 소형 모듈 한정, `gpt-oss-*`는 더 큰 `max_tokens_cap` 또는 비추론 모델/로컬 GPU 사용 |
 
 ---
 
@@ -339,6 +341,7 @@ def test_sample_order_calc():
 |---|---|---|---:|---:|---|
 | **`case-06-batch-ab`** | 독립 모듈 3개 + 분리 테스트 | `nim_tdd_batch` | **`-31.68%` 절감** | `70.19s` vs `23.32s` | 배치·실패 로그 격리 시 유효 |
 | **`case-07-board-ab`** | 강결합 웹앱 5파일 + 단일 공유 테스트 (`gemini-helium-medium`) | `nim_ask` 4회 순차 | **`+13.04% ~ +24.10%` 역전** | **`403.74s`** vs `40.72s` | 강결합 중소형 앱은 단독 실행이 유리 |
+| **`case-08-rag-toolkit-ab`** | 독립 4모듈(932~1,117줄) + 분리 테스트 (`gemini-helium-medium`) | **Skill CLI `tdd-batch`** (`nim`, `non-reasoning`) | **`-57.45% ~ -61.30%` 절감 (`Go`)** | **`164.00s`** vs `86.10s` | 대형 독립 배치는 MCP 3분 타임아웃 회피용 CLI 실행이 최강 ([상세](./RAG_TOOLKIT_AB_REPORT.md)) |
 
 ### 6.2 위임 판정 체크리스트 (실습 시작 전 1분 점검)
 

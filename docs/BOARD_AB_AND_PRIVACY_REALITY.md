@@ -106,6 +106,8 @@
 
 ## 5. 관련 문서
 
+- [독립 4-모듈 RAG 툴킷 A/B 실측 보고서 (`docs/RAG_TOOLKIT_AB_REPORT.md`)](./RAG_TOOLKIT_AB_REPORT.md)
+- [`case-08` 통합 실측 결과 JSON (`results_summary.json`)](../specs/011-rag-toolkit-batch-ab/results_summary.json)
 - [실전 실습 안내서 (`docs/CLASSROOM_LAB_GUIDE.md`)](./CLASSROOM_LAB_GUIDE.md)
 - [최종 프로젝트 보고서 (`docs/FINAL_PROJECT_REPORT.md`)](./FINAL_PROJECT_REPORT.md)
 - [효율 벤치마크 보고서 (`specs/007-worker-token-efficiency/efficiency-benchmark-report.md`)](../specs/007-worker-token-efficiency/efficiency-benchmark-report.md)

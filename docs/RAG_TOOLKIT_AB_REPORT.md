@@ -3,6 +3,8 @@
 - **실측 일자**: 2026-12-20 ~ 2026-12-21
 - **평가 단위 (`Model + Harness`)**: 동일 프론티어 모델(`gemini-helium-medium`) 기준 단독 실행 vs `nim-worker` (`Skill CLI tdd-batch` 및 `MCP nim_tdd_batch`) 조합
 - **재현 픽스처**: [benchmarks/case-08-rag-toolkit-ab/](../benchmarks/case-08-rag-toolkit-ab/) (독립 4개 순수 표준 라이브러리 모듈: `chunker.py`, `bm25_index.py`, `log_sanitizer.py`, `eval_metrics.py`)
+- **통합 실측 결과 JSON (정본)**: [results_summary.json](../specs/011-rag-toolkit-batch-ab/results_summary.json)
+- **CLI 태스크 파일 형식**: `nim_worker.py tdd-batch --tasks-file`에는 `{"tasks": [...]}` 래핑 객체가 아니라 **베어 JSON 배열(`[...]`)** 형식(`tasks_nim.json`, `tasks_groq.json`)을 전달합니다.
 
 ---
 

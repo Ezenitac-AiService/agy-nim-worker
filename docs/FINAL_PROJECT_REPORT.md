@@ -1,9 +1,9 @@
 # `agy-nim-worker` 최종 결과 보고서
 
-- **작성 일자**: 2026-12-18
+- **작성 일자**: 2026-12-21 *(최초 2026-12-18, `008`–`011` 반영 갱신)*
 - **대상 저장소**: [Ezenitac-AiService/agy-nim-worker](https://github.com/Ezenitac-AiService/agy-nim-worker) (`main`)
 - **적용 헌법**: [.specify/memory/constitution.md](../.specify/memory/constitution.md) (`v1.2.1`, 11대 원칙)
-- **오프라인 테스트 현황**: **92 passed** (`unit` / `integration` / `contract` / `e2e`), 시크릿·로컬 경로 노출 **0건**
+- **오프라인 테스트 현황**: **110 passed** (`unit` / `integration` / `contract` / `e2e`), 시크릿·로컬 경로 노출 **0건**
 
 ---
 
@@ -65,7 +65,7 @@ flowchart LR
 | **실질 과금 지수 (`1x / 0.2x / 4x`)** | **43,863.2** | **29,966.2** | **-31.68% 절감** |
 | 소요 시간 (Wall-clock) | 23.32s | **70.19s** (`180s` 5분 TTL 안전 마진 내) | +46.87s |
 
-> **비용 역전 대조 사례 (`case-07-board-ab`)**: 반면 상호 의존 파일 5개가 단일 테스트를 공유한 계층형 게시판 웹앱(`gemini-helium-medium`)에서는 순차 `nim_ask` 왕복과 5분 TTL 초과(`403.74s` vs `40.72s`)로 가중 비용이 **`+13.04% ~ +24.10%` 역전**되었습니다. 상세 수치 및 보안 경계 검증 정본: [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md).
+> **대형 독립 배치 실측 (`case-08-rag-toolkit-ab`)**: `agy` MCP 클라이언트의 3분(`3m0s`) 하드 타임아웃을 피하는 **`nim_worker.py tdd-batch` Skill CLI** 단일 호출(`nim`, `non-reasoning`)로 독립 4개 모듈(1,117줄)을 실행한 결과, **`14 passed (0.01s)`**, **`164.00s` (`safe_le_180s`)**, 가중 비용 **`-57.45% ~ -61.30%` 절감 (`Go`)**을 달성했습니다. 상세: [RAG_TOOLKIT_AB_REPORT.md](./RAG_TOOLKIT_AB_REPORT.md) / 정본 JSON: [results_summary.json](../specs/011-rag-toolkit-batch-ab/results_summary.json).
 
 ### 3.2 긴 맥락(100k+) 배치 및 5분 캐시 TTL 만료 역전 분석 ([token_audit.py](../scripts/token_audit.py))
 
@@ -108,7 +108,7 @@ flowchart LR
 
 ---
 
-## 5. 피처별 산출물 및 이력 (`001`–`007`)
+## 5. 피처별 산출물 및 이력 (`001`–`011`)
 
 | 피처 | 핵심 산출물 | 검증 상태 |
 |---|---|---|
@@ -118,7 +118,11 @@ flowchart LR
 | `004-deep-model-eval` | 33종 스크리닝 + Top 5 심층 평가 [deep-eval-report.md](../specs/004-deep-model-eval/deep-eval-report.md) | PASS |
 | `005-github-release-docs` | [README.md](../README.md), [LICENSE](../LICENSE), [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md), [VERIFICATION_AND_AUDIT.md](./VERIFICATION_AND_AUDIT.md) | PASS |
 | `006-token-savings-eval` | [token_audit.py](../scripts/token_audit.py), [token-savings-report.md](../specs/006-token-savings-eval/token-savings-report.md) | PASS |
-| `007-worker-token-efficiency` | [quality_gate.py](../src/nim_worker/quality_gate.py), `nim_tdd_batch`, Provider-Agnostic 프로필, [efficiency-benchmark-report.md](../specs/007-worker-token-efficiency/efficiency-benchmark-report.md) | **92 passed / Converged** |
+| `007-worker-token-efficiency` | [quality_gate.py](../src/nim_worker/quality_gate.py), `nim_tdd_batch`, Provider-Agnostic 프로필, [efficiency-benchmark-report.md](../specs/007-worker-token-efficiency/efficiency-benchmark-report.md) | PASS |
+| `008-classroom-lab-guide` | [CLASSROOM_LAB_GUIDE.md](./CLASSROOM_LAB_GUIDE.md) (환경 구성 → Spec Kit → `/speckit-implement` 실습 교안) | PASS |
+| `009-readonly-scout` | `.agents/skills/readonly-scout/` (stdlib 전용 v0.1) + [readonly_scout_server.py](../mcp/readonly_scout_server.py) (v0.2 MCP 어댑터) | PASS |
+| `010-board-ab-and-privacy-reality` | [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md) (`case-07` 비용 역전 + 코드 비노출 한계 검증 SSOT) | PASS |
+| `011-rag-toolkit-batch-ab` | [benchmarks/case-08-rag-toolkit-ab/](../benchmarks/case-08-rag-toolkit-ab/), [RAG_TOOLKIT_AB_REPORT.md](./RAG_TOOLKIT_AB_REPORT.md), [results_summary.json](../specs/011-rag-toolkit-batch-ab/results_summary.json) (`-57.45% ~ -61.30%`, `Go`) | **110 passed / Converged** |
 
 ---
 
