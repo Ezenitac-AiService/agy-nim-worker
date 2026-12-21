@@ -53,4 +53,4 @@
 10. **테스트 무결성 및 보상 해킹 차단**: SHA-256 테스트 동결, `passed >= 1 & skipped == 0`, AST 휴리스틱(OS 샌드박스 아님)
 11. **Provider-Agnostic 프로필 및 자격증명 도메인 격리**: 엄격한 RFC 1918 CIDR, Link-Local/공인 HTTP 차단, `NVIDIA` 키 `*.nvidia.com` 전용
 
-> **정직한 보안 경계**: 본 프로젝트의 `local`/`team_gpu` 프로필은 **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**를 의미하며, 프론티어 에이전트의 파일 열람을 OS 권한 수준으로 차단하지 않습니다. 상세 검증 및 2026년 대안 아키텍처는 [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md)를 참고하세요.
+> **정직한 보안 경계**: 본 프로젝트의 `local`/`team_gpu` 프로필은 **워커 생성 트래픽 0바이트** (프론티어·테스트·명세는 별도) 를 의미하며, 프론티어 에이전트의 파일 열람을 OS 권한 수준으로 차단하지 않습니다. 상세 검증 및 2026년 대안 아키텍처는 [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md)를 참고하세요.

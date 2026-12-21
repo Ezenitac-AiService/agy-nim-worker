@@ -33,6 +33,7 @@
 ## 3. 다중 모델 스크리닝 및 Top 5 심층 벤치마크 (`004-deep-model-eval`)
 
 ### 3.1 Stage 1 순차 스크리닝 (`GET /v1/models` 33종)
+
 - 비채팅 모델 14종 + 기탈락 1종(`nvidia/nemotron-3-ultra-550b-a55b`) 제외 후 18종을 `2.5초` 간격·`30초` 타임아웃으로 순차 테스트.
 - **1회 통과(`pass@1`) 8종**, 2회 통과 2종, HTTP 404 미제공 6종, 타임아웃 2종 확인.
 - 기존 앵커 2종 + 신규 최상위 3종으로 **Top 5** 선정: `qwen/qwen4-35b-a3b`, `z-ai/glm-5.3-flash`, `nvidia/nemotron-3.5-bolt-e4b`, `poolside/laguna-xs-2.1`, `thinkingmachines/inkling-2-mini`.

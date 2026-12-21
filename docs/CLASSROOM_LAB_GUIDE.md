@@ -168,6 +168,7 @@ Python 기반 주문·할인·정산 미니 라이브러리를 만들고 싶어.
 ```text
 /speckit-clarify
 ```
+
 *(질문이 나오면 권장 옵션 `a` 등을 선택해 확정합니다.)*
 
 ```text
@@ -192,6 +193,7 @@ tax_config.py는 소형이므로 프론티어 단독, order_workflow.py와 billi
 ```
 
 *(선택)* 구현 전 모순 점검:
+
 ```text
 /speckit-analyze
 ```
@@ -260,6 +262,7 @@ def test_sample_order_calc():
 ```text
 /speckit-converge
 ```
+
 누락된 요구사항이 `0건`이면 `.venv/bin/pytest -q` 통과 후 커밋합니다.
 
 ---
@@ -269,11 +272,14 @@ def test_sample_order_calc():
 이제 본인 프로젝트 주제에 맞게 `<...>` 부분만 바꿔 그대로 활용하세요.
 
 1. **초기화**:
+
    ```bash
    ./scripts/init-project.sh /path/to/<내-프로젝트> --init-git --test-cmd "pytest -q" --non-interactive
    cd /path/to/<내-프로젝트> && uv venv --python 3.12 .venv && uv pip install pytest --python .venv/bin/python
    ```
+
 2. **스펙 정의**:
+
    ```text
    /speckit-specify
    <프로젝트 목적 2~3줄>
@@ -281,13 +287,17 @@ def test_sample_order_calc():
    - <모듈1>: <역할 및 제약>
    - <모듈2>: <역할 및 제약>
    ```
+
 3. **명확화 → 계획 → 태스크**:
+
    ```text
    /speckit-clarify
    /speckit-plan <사용할 라이브러리·제약>
    /speckit-tasks 모든 [IMPL] 앞에 [TEST]를 배치하고, 150줄+ 다중 구현은 배치 위임 단위로 묶어 줘.
    ```
+
 4. **구현 & 수렴**:
+
    ```text
    /speckit-implement [TEST]는 직접 작성하고, 150줄+ 또는 배치 GREEN 태스크는 nim_tdd_batch로 위임 후 read_file 없이 quality_gate 요약으로 검증해 줘.
    /speckit-converge
@@ -303,14 +313,17 @@ def test_sample_order_calc():
 - **Groq 무료 티어 (`groq`, `8,000 TPM` 제약)**:
   - **중요**: 터미널에서 `export GROQ_API_KEY=...`를 실행해도 **이미 실행 중인 Antigravity GUI 앱의 MCP 서버에는 전달되지 않습니다.**
   - GUI MCP로 쓰려면 `~/.zshrc`에 `export GROQ_API_KEY="..."`를 넣은 뒤 앱을 재시작하거나, 터미널에서 아래처럼 Skill CLI로 직접 전달하세요:
+
     ```zsh
     GROQ_API_KEY="$(cat ~/.config/nim-worker/groq_api_key)" \
       .venv/bin/python .agents/skills/nim-worker/scripts/nim_worker.py tdd-batch \
       --tasks-file tasks.json --repo-root . --profile groq
     ```
+
 - **팀 사내 LAN RTX 3060 (`team_gpu`, 워커 생성 트래픽 0바이트)**:
   - `config.json`에 `"allow_private_lan_http": true`, `"api_key_required": false` 설정
   - Ollama `gemma4` 사용 시 반드시 **`--reasoning-effort none`** (MCP에서는 `reasoning_effort="none"`)을 지정해 추론 토큰 과다 생성을 끄면 약 10배 빨라집니다(**워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**).
+
     ```bash
     .venv/bin/python .agents/skills/nim-worker/scripts/nim_worker.py tdd-batch \
       --tasks-file tasks.json --repo-root . --profile team_gpu --reasoning-effort none

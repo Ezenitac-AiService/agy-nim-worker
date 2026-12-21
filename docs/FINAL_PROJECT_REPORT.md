@@ -12,7 +12,7 @@
 > **핵심 미션**: **“구현 코드를 외부 클라우드로 노출하지 않는 로컬 LLM 워커 아키텍처”** 를 실무 목표로 하되, **“GTX 960 2GB 환경의 20명 훈련생 실습 제약”** 을 해결하기 위해 **단일 MCP TDD 워커 + Provider-Agnostic 설정 프로필**로 교육과 실무를 하나로 통합했습니다.
 
 1. **20명 무하드웨어 실습 (`nim` / `groq` 프로필)**: GPU가 없는 훈련생도 NVIDIA NIM 또는 Groq 무료 티어로 동일한 SDD + TDD 오케스트레이터-워커 워크플로우를 실습
-2. **워커 생성 트래픽 0바이트 실무 (`local` / `team_gpu` 프로필)**: 팀당 1대 RTX 3060 12GB LAN 서버(`gemma4:12b`)나 개인 로컬 서버로 프로필만 전환하면 **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**로 실행 *(기술적 한계 및 정직한 보안 경계는 [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md) 참고)*
+2. **워커 생성 트래픽 0바이트 실무 (`local` / `team_gpu` 프로필)**: 팀당 1대 RTX 3060 12GB LAN 서버(`gemma4:12b`)나 개인 로컬 서버로 프로필만 전환하면 **워커 생성 트래픽 0바이트** (프론티어·테스트·명세는 별도) 로 실행 *(기술적 한계 및 정직한 보안 경계는 [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md) 참고)*
 3. **정직한 토큰·비용 경제학 실증**: “무조건 50% 절감” 같은 과장을 배격하고, **언제 이득이고 언제 손해인지**(재읽기·3회 실패·5분 캐시 TTL 만료)를 오프라인·실측 A/B 데이터로 증명
 
 ---
@@ -53,6 +53,7 @@ flowchart LR
 | `long_code` (`OrderEngine`) | **워커(B)** | PASS | 16,033 | **17,162** (-59.6%) | **689** (**-74.1%**) | **491** (-51.7%) | **22,221.4 (-43.77%)** | 31.53s |
 
 #### B. 3-태스크 배치 실측 ([efficiency-benchmark-report.md](../specs/007-worker-token-efficiency/efficiency-benchmark-report.md))
+
 동일한 3개 모듈(`task_lru.py` + `order_engine.py` + `billing_service.py` + `ctx_01..04`)을 대상으로 **프론티어 단독 배치(Arm A)** 와 **`nim_tdd_batch` 1회 호출(Arm B, 무재읽기)** 를 비교했습니다.
 
 | 지표 | Arm A: 프론티어 단독 (배치) | Arm B: 프론티어 + `nim_tdd_batch` | 변화율 |
@@ -65,7 +66,7 @@ flowchart LR
 | **실질 과금 지수 (`1x / 0.2x / 4x`)** | **43,863.2** | **29,966.2** | **-31.68% 절감** |
 | 소요 시간 (Wall-clock) | 23.32s | **70.19s** (`180s` 5분 TTL 안전 마진 내) | +46.87s |
 
-> **대형 독립 배치 실측 (`case-08-rag-toolkit-ab`)**: `agy` MCP 클라이언트의 3분(`3m0s`) 하드 타임아웃을 피하는 **`nim_worker.py tdd-batch` Skill CLI** 단일 호출(`nim`, `non-reasoning`)로 독립 4개 모듈(1,117줄)을 실행한 결과, **`14 passed (0.01s)`**, **`164.00s` (`safe_le_180s`)**, 가중 비용 **`-57.45% ~ -61.30%` 절감 (`Go`)**을 달성했습니다. 상세: [RAG_TOOLKIT_AB_REPORT.md](./RAG_TOOLKIT_AB_REPORT.md) / 정본 JSON: [results_summary.json](../specs/011-rag-toolkit-batch-ab/results_summary.json).
+> **대형 독립 배치 실측 (`case-08-rag-toolkit-ab`)**: `agy` MCP 클라이언트의 3분(`3m0s`) 하드 타임아웃을 피하는 **`nim_worker.py tdd-batch` Skill CLI** 단일 호출(`nim`, `non-reasoning`)로 독립 4개 모듈(1,117줄)을 실행한 결과, **`14 passed (0.01s)`**, **`164.00s` (`safe_le_180s`)**, 가중 비용 **`-57.45% ~ -61.30%` 절감 (`Go`)** 을 달성했습니다. 상세: [RAG_TOOLKIT_AB_REPORT.md](./RAG_TOOLKIT_AB_REPORT.md) / 정본 JSON: [results_summary.json](../specs/011-rag-toolkit-batch-ab/results_summary.json).
 
 ### 3.2 긴 맥락(100k+) 배치 및 5분 캐시 TTL 만료 역전 분석 ([token_audit.py](../scripts/token_audit.py))
 
@@ -131,6 +132,7 @@ flowchart LR
 - **20명 훈련생 무하드웨어 실습**: 개인별 `NVIDIA_API_KEY` (`nim` 프로필, `qwen/qwen4-35b-a3b`) 또는 개인별 `GROQ_API_KEY` (`groq` 프로필, `qwen/qwen3.8-27b`, `max_tokens_cap=2048`, `8.0s`)
 - **팀 GPU 서버(RTX 3060 12GB) RAG·보안 실습/실무**: `team_gpu` 프로필 (`allow_private_lan_http: true`, `api_key_required: false`, `gemma4`, `reasoning_effort="none"`) → **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**
 - **수업 현장 재현 명령 (오프라인, API 키 불필요)**:
+
   ```bash
   .venv/bin/pytest -q
   .venv/bin/python scripts/token_audit.py --case04-dir <case04_dir> --long-context-batch --markdown-out report.md

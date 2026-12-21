@@ -61,4 +61,4 @@
 | **`case-07-board-ab`** | 강결합 웹앱 5파일 + 단일 공유 테스트 | `nim_ask` 4회 순차 | PASS, **`+13.04% ~ +24.10%` 역전** | `403.74s` vs `40.72s` | 단독 실행 유리 |
 | **`case-08-rag-toolkit-ab`** | 독립 4모듈(932~1,117줄) + 분리 테스트 | **Skill CLI `tdd-batch`** (`nim`) | **PASS (`-57.45% ~ -61.30%`)** | **`164.00s`** vs `86.10s` | **`Go`** (대형 독립 배치 최강) |
 
-> **보안 범위 참고**: 본 실험은 더미 픽스처만 사용했으며, `local`/`team_gpu` 프로필 사용 시에도 보장 범위는 **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**입니다. 상세 보안 경계는 [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md)를 참고하세요.
+> **보안 범위 참고**: 본 실험은 더미 픽스처만 사용했으며, `local`/`team_gpu` 프로필 사용 시에도 보장 범위는 **워커 생성 트래픽 0바이트** (프론티어·테스트·명세는 별도) 입니다. 상세 보안 경계는 [BOARD_AB_AND_PRIVACY_REALITY.md](./BOARD_AB_AND_PRIVACY_REALITY.md)를 참고하세요.

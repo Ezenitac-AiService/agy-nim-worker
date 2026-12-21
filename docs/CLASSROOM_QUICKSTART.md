@@ -22,6 +22,7 @@ uv pip install -e ".[dev]" --python .venv/bin/python
 > **주의**: Groq 무료 티어(`8,000 TPM`)와 NVIDIA NIM(`40 RPM`)은 계정 단위 한도이므로 **반드시 훈련생 개인 계정 키**를 발급해 사용하세요.
 
 ### macOS (`zsh`)
+
 ```zsh
 mkdir -p ~/.config/nim-worker && chmod 700 ~/.config/nim-worker
 
@@ -33,6 +34,7 @@ read -rs "K?Groq API Key: " && printf '%s\n' "$K" > ~/.config/nim-worker/groq_ap
 ```
 
 ### Linux / WSL (`bash`)
+
 ```bash
 mkdir -p ~/.config/nim-worker && chmod 700 ~/.config/nim-worker
 read -rs -p "NVIDIA API Key: " K && printf '%s\n' "$K" > ~/.config/nim-worker/api_key && unset K && chmod 600 ~/.config/nim-worker/api_key && echo
@@ -73,11 +75,14 @@ read -rs -p "NVIDIA API Key: " K && printf '%s\n' "$K" > ~/.config/nim-worker/ap
 ```
 
 - **MCP 등록 (최초 1회)**:
+
   ```bash
   .venv/bin/python -m nim_worker.mcp_register --python-exe "$(pwd)/.venv/bin/python"
   agy mcp list
   ```
+
 - **최초 연결 확인 (세션마다 반복 호출 금지, 최초 1회·장애 시만)**:
+
   ```bash
   .venv/bin/python .agents/skills/nim-worker/scripts/nim_worker.py status --profile nim
   .venv/bin/python .agents/skills/nim-worker/scripts/nim_worker.py status --profile team_gpu
@@ -101,6 +106,7 @@ read -rs -p "NVIDIA API Key: " K && printf '%s\n' "$K" > ~/.config/nim-worker/ap
 ## Step 5. 실전 TDD 배치 위임 & 반드시 피할 3가지 안티패턴
 
 ### 권장 실행 패턴
+
 1. **프론티어(`agy`)**: 스펙 작성 → 실패 테스트(`[TEST]`) 작성
 2. **워커(`nim_tdd_batch`)**: 2–4개 GREEN 태스크를 **1회 배치 호출** (`batch_timeout_seconds=180.0`)
    - 팀 LAN `gemma4` 사용 시 **`reasoning_effort="none"`** 지정 (10배 가속, **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**)
@@ -108,6 +114,7 @@ read -rs -p "NVIDIA API Key: " K && printf '%s\n' "$K" > ~/.config/nim-worker/ap
 3. **프론티어 수용**: `<=1KB` `quality_gate` 요약(`diff_stat`, `public_symbols`, `warning_count`)만 확인하고 **통과 파일 `read_file` 금지**
 
 ### 반드시 피할 3가지 안티패턴 (실측 검증됨)
+
 | 안티패턴 | 실제 손실 | 올바른 대응 |
 |---|---|---|
 | 성공한 워커 코드를 프론티어가 `read_file`로 다시 읽기 | 소형 `-59.8%` 손실 | `quality_gate` 요약만 보고 기능 체크포인트에서만 리뷰 |
@@ -117,5 +124,6 @@ read -rs -p "NVIDIA API Key: " K && printf '%s\n' "$K" > ~/.config/nim-worker/ap
 ---
 
 ## 참고 문서
+
 - [전체 프로젝트 최종 결과 보고서](./FINAL_PROJECT_REPORT.md)
 - [배치 효율 · 100k+ 캐시 TTL · 3종 백엔드 실측 리포트](../specs/007-worker-token-efficiency/efficiency-benchmark-report.md)

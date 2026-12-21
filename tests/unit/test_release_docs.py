@@ -205,3 +205,84 @@ def test_readme_links_board_ab_ssot_and_shows_contrast() -> None:
         "+24.10%",
     ]:
         assert token in readme, f"README.md missing contrast/link token: {token}"
+
+
+ALL_MARKDOWN_DOCS = [REPO_ROOT / "README.md"] + sorted((REPO_ROOT / "docs").glob("*.md"))
+EXPECTED_README_HEADINGS = [
+    "## 목차",
+    "## 1. 배경 및 핵심 실측 결론",
+    "## 2. 보안 및 프라이버시 경계",
+    "## 3. 설치",
+    "## 4. 사용법",
+    "## 5. 역할 분담 및 디렉터리 구조",
+    "## 6. 모델 및 백엔드 벤치마크",
+    "## 7. 상세 문서",
+    "## 8. 라이선스",
+]
+GFM_CLOSING_BUG_RE = re.compile(r"[^\s*][)\]`”’\"']\*\*[가-힣A-Za-z0-9]")
+
+
+def _gh_slug(heading: str) -> str:
+    s = heading.lstrip("#").strip().lower()
+    s = re.sub(r"[^\w\s-]", "", s)
+    return re.sub(r"\s+", "-", s)
+
+
+def test_readme_badges_order_toc_and_details() -> None:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "actions/workflows/" not in readme, "Must not use fake GitHub Actions CI badge"
+    badge_links = re.findall(r"\[!\[[^\]]+\]\(([^)]+)\)\]\(([^)]+)\)", readme)
+    assert 1 <= len(badge_links) <= 5, f"Expected 1..5 clickable badges, got {len(badge_links)}"
+    for img_url, _target in badge_links:
+        assert "style=flat" in img_url, f"Badge missing style=flat: {img_url}"
+    assert "pytest" in readme and "offline" in readme.lower()
+    assert "<details>" in readme and "</details>" in readme
+
+    headings = [line.strip() for line in readme.splitlines() if line.startswith("## ")]
+    assert headings == EXPECTED_README_HEADINGS, f"Unexpected section order: {headings}"
+
+    valid_slugs = {_gh_slug(h) for h in headings}
+    toc_links = re.findall(r"\[[^\]]+\]\((#[^)]+)\)", readme)
+    assert toc_links, "README.md missing TOC anchor links"
+    for anchor in toc_links:
+        assert anchor[1:] in valid_slugs, f"Broken TOC anchor: {anchor!r}"
+
+
+def test_all_docs_no_gfm_korean_bold_bugs() -> None:
+    hits: list[str] = []
+    for path in ALL_MARKDOWN_DOCS:
+        in_code = False
+        for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if line.strip().startswith("```"):
+                in_code = not in_code
+                continue
+            if in_code:
+                continue
+            for m in GFM_CLOSING_BUG_RE.findall(line):
+                hits.append(f"{path.name}:L{idx} -> {m!r}")
+    assert not hits, "GFM Korean bold delimiter bugs:\n" + "\n".join(hits)
+
+
+def test_all_docs_block_spacing_md022_md031() -> None:
+    issues: list[str] = []
+    for path in ALL_MARKDOWN_DOCS:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        in_code = False
+        for i, line in enumerate(lines):
+            stripped = line.strip()
+            if stripped.startswith("```"):
+                if not in_code and i > 0:
+                    prev = lines[i - 1].strip()
+                    if prev != "" and not prev.startswith(">"):
+                        issues.append(f"{path.name}:L{i+1} MD031 missing blank line before fence")
+                if in_code and i + 1 < len(lines):
+                    nxt = lines[i + 1].strip()
+                    if nxt != "" and not nxt.startswith(">"):
+                        issues.append(f"{path.name}:L{i+1} MD031 missing blank line after fence")
+                in_code = not in_code
+                continue
+            if in_code:
+                continue
+            if line.startswith("#") and i + 1 < len(lines) and lines[i + 1].strip() != "":
+                issues.append(f"{path.name}:L{i+1} MD022 missing blank line after heading")
+    assert not issues, "Markdown spacing issues:\n" + "\n".join(issues)
