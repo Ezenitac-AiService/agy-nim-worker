@@ -1,10 +1,13 @@
 # agy-nim-worker
 
-Antigravity(`agy` CLI + 앱/IDE) 및 GitHub Spec Kit TDD 워크플로우에서 **기존 로컬 LLM 워커와 완전히 분리된 단독 NVIDIA NIM 원격 워커(stdio MCP 서버 + AGY Skill)** 와 **새 프로젝트 초기화 자동화 스크립트(`scripts/init-project.sh`)** 를 제공하는 독립 프로젝트입니다.
+Antigravity(`agy` CLI + 앱/IDE) 및 GitHub Spec Kit TDD 워크플로우에서 **기존 로컬 LLM 워커와 완전히 분리된 단독 OpenAI-호환 TDD 워커(NVIDIA NIM · Groq · 로컬/LAN `team_gpu`, stdio MCP 서버 + AGY Skill)** 와 **읽기 전용 탐색 도우미(`readonly-scout`)**, **새 프로젝트 초기화 자동화(`scripts/init-project.sh`)** 를 제공하는 독립 프로젝트입니다.
 
 > **안내 (MIT · 교육용 · AS IS · 유지보수 미제공)**: 본 프로젝트는 학습·연구용으로 [MIT License](LICENSE) 하에 **"있는 그대로(AS IS)"** 공개되었으며, 별도의 유지보수나 기술 지원을 제공하지 않습니다.
 >
-> **수업/실습생 필독**: 환경 구성부터 `init-project.sh` → `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement` 워커 자동/수동 호출까지 한 번에 따라 하려면 **[훈련생 실전 실습 안내서 (docs/CLASSROOM_LAB_GUIDE.md)](docs/CLASSROOM_LAB_GUIDE.md)** 를 먼저 보세요! (요약본: [5분 치트시트](docs/CLASSROOM_QUICKSTART.md))
+> **한눈에 보는 추천 읽기 순서**
+> 1. **훈련생/실습 시작**: [실전 실습 안내서 (`docs/CLASSROOM_LAB_GUIDE.md`)](docs/CLASSROOM_LAB_GUIDE.md) · [5분 치트시트](docs/CLASSROOM_QUICKSTART.md)
+> 2. **언제 위임하고 언제 단독 처리할까? (실측 3사례)**: [강결합 역전 & 보안 한계 정본 (`BOARD_AB_AND_PRIVACY_REALITY.md`)](docs/BOARD_AB_AND_PRIVACY_REALITY.md) · [독립 4-모듈 RAG 툴킷 (`-57.45% ~ -61.30%`, `Go`)](docs/RAG_TOOLKIT_AB_REPORT.md)
+> 3. **아키텍처·전체 이력(`001`–`011`)**: [아키텍처 개요 (`PROJECT_OVERVIEW.md`)](docs/PROJECT_OVERVIEW.md) · [최종 결과 보고서 (`FINAL_PROJECT_REPORT.md`)](docs/FINAL_PROJECT_REPORT.md)
 
 ---
 
@@ -31,16 +34,23 @@ agy-nim-worker/
 │   ├── core.py                       # run_status, run_ask, run_tdd_green, run_tdd_batch
 │   ├── mcp_server.py                 # stdio MCP 서버 (nim_status, nim_ask, nim_tdd_green, nim_tdd_batch)
 │   └── mcp_register.py               # ~/.gemini/config/mcp_config.json 백업 및 비파괴 병합
-├── .agents/skills/nim-worker/        # 단독 AGY Skill (SKILL.md + scripts/nim_worker.py)
+├── mcp/
+│   └── readonly_scout_server.py      # 선택형 v0.2 stdio MCP 어댑터 (readonly-scout)
+├── benchmarks/
+│   ├── ab_tasks.md                   # readonly-scout A/B 평가 시트 (009)
+│   └── case-08-rag-toolkit-ab/       # 독립 4-모듈 RAG 툴킷 재현 픽스처 (빈 스텁 + 동결 테스트)
+├── .agents/skills/
+│   ├── nim-worker/                   # 단독 AGY Skill (SKILL.md + scripts/nim_worker.py)
+│   └── readonly-scout/               # stdlib 전용 탐색·로그 압축 스킬 (009)
 ├── scripts/
 │   ├── init-project.sh               # 새 프로젝트 무손실·멱등 초기화 및 스모크 스크립트
 │   ├── init_helper.py                # 리터럴 치환, realpath 가드, diff 스테이징, 화이트리스트 점검
 │   ├── audit_quality.py              # AST 기반 정적 코드 품질 판정기 (0..100)
 │   └── token_audit.py                # 오프라인 A/B · 100k+ 배치 토큰 감사 및 수업용 리포트 생성기
 ├── templates/                        # 재사용 템플릿 (GEMINI.md, constitution-tdd, pre-commit)
-├── docs/                             # 프로젝트 설명, 실습 안내서(CLASSROOM_LAB_GUIDE), 감사 문서
-├── specs/                            # 001~008 Spec Kit 설계·태스크·감사·토큰 절감 리포트 이력
-└── tests/                            # 오프라인 4계층 자동 테스트 (93 tests)
+├── docs/                             # 아키텍처, 실습 안내서, 실측 보고서, 보안 한계 정본 (7종)
+├── specs/                            # 001~011 Spec Kit 설계·태스크·감사·실측 리포트 이력
+└── tests/                            # 오프라인 4계층 자동 테스트 (110 tests)
 ```
 
 ---
@@ -63,7 +73,7 @@ printf '%s\n' "$YOUR_NVIDIA_API_KEY" > ~/.config/nim-worker/api_key
 chmod 600 ~/.config/nim-worker/api_key
 ```
 
-> `0600`보다 넓은 권한(예: `0644`)이면 워커가 보안을 위해 즉시 키 로드를 거부합니다.
+> `0600`보다 넓은 권한(예: `0644`)이면 워커가 보안을 위해 즉시 키 로드를 거부합니다. macOS `zsh`/Linux 안전 입력(`read -rs`) 및 3종 프로필(`nim`/`groq`/`team_gpu`) `config.json` 예시는 [docs/CLASSROOM_LAB_GUIDE.md](docs/CLASSROOM_LAB_GUIDE.md) 1.2절을 참고하세요.
 
 ### 3.3 MCP 등록 (비파괴 백업 + 병합)
 
