@@ -1,39 +1,46 @@
-{
-  "profile": "groq",
-  "model": "qwen/qwen3.8-27b",
-  "batch_timeout_seconds": 180.0,
-  "max_tokens_cap": 2048,
-  "min_interval_seconds": 8.0,
-  "fallback_note": "If Groq free tier (10 RPM / 8,000 TPM / 100 RPD) triggers HTTP 413/429 or >180s timeout, retry as split_2x2 (2+2 batches) with optional cooldown.",
-  "fail_fast": false,
-  "tasks": [
-    {
-      "task_spec": "Implement chunker.py strictly per BENCHMARK_SPEC.md (Chunk frozen dataclass, chunk_text with validation, CRLF normalization, sentence boundaries, metadata copy, chunk_documents, summarize_chunks). Stdlib only, no cross-module imports.",
-      "test_files": ["tests/test_chunker.py"],
-      "target_file": "chunker.py",
-      "test_command": "pytest -q tests/test_chunker.py",
-      "context_files": ["BENCHMARK_SPEC.md"]
-    },
-    {
-      "task_spec": "Implement bm25_index.py strictly per BENCHMARK_SPEC.md (SearchResult frozen dataclass, tokenize with English+Hangul regex, BM25Index with validation, add_documents upsert, remove_document, search with Okapi BM25 & deterministic tie-breaking & metadata_filter, batch_search, stats). Stdlib only, no cross-module imports.",
-      "test_files": ["tests/test_bm25_index.py"],
-      "target_file": "bm25_index.py",
-      "test_command": "pytest -q tests/test_bm25_index.py",
-      "context_files": ["BENCHMARK_SPEC.md"]
-    },
-    {
-      "task_spec": "Implement log_sanitizer.py strictly per BENCHMARK_SPEC.md (SanitizeReport frozen dataclass, sanitize_text masking api_key/jwt/db_uri/email/ipv4/phone with preserve_loopback option, recursive non-mutating sanitize_record with sensitive-key redaction, summarize_jsonl_lines handling malformed lines). Stdlib only, no cross-module imports.",
-      "test_files": ["tests/test_log_sanitizer.py"],
-      "target_file": "log_sanitizer.py",
-      "test_command": "pytest -q tests/test_log_sanitizer.py",
-      "context_files": ["BENCHMARK_SPEC.md"]
-    },
-    {
-      "task_spec": "Implement eval_metrics.py strictly per BENCHMARK_SPEC.md (precision_at_k, recall_at_k, mrr, ndcg_at_k supporting binary & graded relevance with duplicate handling, evaluate_run, format_markdown_report). Stdlib only, no cross-module imports.",
-      "test_files": ["tests/test_eval_metrics.py"],
-      "target_file": "eval_metrics.py",
-      "test_command": "pytest -q tests/test_eval_metrics.py",
-      "context_files": ["BENCHMARK_SPEC.md"]
-    }
-  ]
-}
+[
+  {
+    "task_spec": "Implement chunker.py strictly per BENCHMARK_SPEC.md (Chunk frozen dataclass, chunk_text with validation, CRLF normalization, sentence boundaries, metadata copy, chunk_documents, summarize_chunks). Stdlib only, no cross-module imports.",
+    "test_files": [
+      "tests/test_chunker.py"
+    ],
+    "target_file": "chunker.py",
+    "test_command": "pytest -q tests/test_chunker.py",
+    "context_files": [
+      "BENCHMARK_SPEC.md"
+    ]
+  },
+  {
+    "task_spec": "Implement bm25_index.py strictly per BENCHMARK_SPEC.md (SearchResult frozen dataclass, tokenize with English+Hangul regex, BM25Index with validation, add_documents upsert, remove_document, search with Okapi BM25 & deterministic tie-breaking & metadata_filter, batch_search, stats). Stdlib only, no cross-module imports.",
+    "test_files": [
+      "tests/test_bm25_index.py"
+    ],
+    "target_file": "bm25_index.py",
+    "test_command": "pytest -q tests/test_bm25_index.py",
+    "context_files": [
+      "BENCHMARK_SPEC.md"
+    ]
+  },
+  {
+    "task_spec": "Implement log_sanitizer.py strictly per BENCHMARK_SPEC.md (SanitizeReport frozen dataclass, sanitize_text masking api_key/jwt/db_uri/email/ipv4/phone with preserve_loopback option, recursive non-mutating sanitize_record with sensitive-key redaction, summarize_jsonl_lines handling malformed lines). Stdlib only, no cross-module imports.",
+    "test_files": [
+      "tests/test_log_sanitizer.py"
+    ],
+    "target_file": "log_sanitizer.py",
+    "test_command": "pytest -q tests/test_log_sanitizer.py",
+    "context_files": [
+      "BENCHMARK_SPEC.md"
+    ]
+  },
+  {
+    "task_spec": "Implement eval_metrics.py strictly per BENCHMARK_SPEC.md (precision_at_k, recall_at_k, mrr, ndcg_at_k supporting binary & graded relevance with duplicate handling, evaluate_run, format_markdown_report). Stdlib only, no cross-module imports.",
+    "test_files": [
+      "tests/test_eval_metrics.py"
+    ],
+    "target_file": "eval_metrics.py",
+    "test_command": "pytest -q tests/test_eval_metrics.py",
+    "context_files": [
+      "BENCHMARK_SPEC.md"
+    ]
+  }
+]

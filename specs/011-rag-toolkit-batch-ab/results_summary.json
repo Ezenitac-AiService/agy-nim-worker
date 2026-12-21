@@ -1,0 +1,305 @@
+{
+  "case_id": "case-08-rag-toolkit-ab",
+  "model": "gemini-helium-medium",
+  "verdict": "Go",
+  "verdict_note": "Skill CLI tdd-batch (nim, non-reasoning) passed 14/14 in 164.00s (safe_le_180s) with -57.45% to -61.30% weighted cost reduction.",
+  "baseline": {
+    "arm": "arm_a_solo",
+    "model": "gemini-helium-medium",
+    "worker_profile": null,
+    "batch_mode": "solo",
+    "returncode": 0,
+    "wall_seconds": 86.1,
+    "inner_duration_seconds": 81.306379,
+    "ttl_status": "safe_le_180s",
+    "lines_by_file": {
+      "chunker.py": 235,
+      "bm25_index.py": 249,
+      "log_sanitizer.py": 231,
+      "eval_metrics.py": 217
+    },
+    "generated_total_lines": 932,
+    "tokens": {
+      "input_tokens": 50599,
+      "output_tokens": 13713,
+      "thinking_tokens": 2604,
+      "cache_read_tokens": 272251,
+      "total_tokens": 64312
+    },
+    "weighted_cost": {
+      "w_1_02_4": 159901.2,
+      "w_1_01_5": 146389.1,
+      "w_gemini4_1_005_5": 132776.55
+    },
+    "pytest_passed": true,
+    "hashes_unchanged": true,
+    "pytest_summary": "14 passed in 0.01s",
+    "pytest_returncode": 0,
+    "stderr_tail": "",
+    "env_note": null
+  },
+  "cli_batch": [
+    {
+      "arm": "arm_b_team_gpu_cli",
+      "model": "gemini-helium-medium",
+      "worker_profile": "team_gpu",
+      "batch_mode": "cli_single_4_non_reasoning",
+      "returncode": 0,
+      "wall_seconds": 370.94,
+      "inner_duration_seconds": 368.001173,
+      "ttl_status": "expired_gt_300s",
+      "lines_by_file": {
+        "chunker.py": 150,
+        "bm25_index.py": 202,
+        "log_sanitizer.py": 139,
+        "eval_metrics.py": 155
+      },
+      "generated_total_lines": 646,
+      "tokens": {
+        "input_tokens": 28575,
+        "output_tokens": 1636,
+        "thinking_tokens": 1041,
+        "cache_read_tokens": 9626,
+        "total_tokens": 30211
+      },
+      "weighted_cost": {
+        "w_1_02_4": 37044.2,
+        "w_1_01_5": 37717.6,
+        "w_gemini4_1_005_5": 37236.3
+      },
+      "worker_usage": {
+        "calls": 4,
+        "retries": 0,
+        "prompt_tokens": 32479,
+        "completion_tokens": 13321,
+        "duration_ms": 359432
+      },
+      "response_tail": " (`eval_metrics.py`): failed after 3 iterations (3 passed, 1 failed, warnings: `float_money:total_p`, `float_money:total_r`, `float_money:total_n`, `float_money:total_mrr`).\n  - `FAILED tests/test_eval_metrics.py::test_binary_and_duplicate_handling` (`AssertionError` at line 34)\n\nFull log: [task-2.log](file://~/.gemini/antigravity-cli/brain/5b6e21c3-d1ee-484b-a3de-afd75a0ffd88/.system_generated/tasks/task-2.log). No files in `tests/` were modified, and neither passing module was opened.",
+      "pytest_passed": false,
+      "hashes_unchanged": true,
+      "pytest_summary": "2 failed, 12 passed in 0.03s",
+      "pytest_returncode": 1,
+      "stderr_tail": "root agent idle; waiting up to 8m0s for 1 background task(s)\n",
+      "env_note": null
+    },
+    {
+      "arm": "arm_b_nim_cli",
+      "model": "gemini-helium-medium",
+      "worker_profile": "nim",
+      "batch_mode": "cli_single_4_non_reasoning",
+      "returncode": 0,
+      "wall_seconds": 164.0,
+      "inner_duration_seconds": 161.351374,
+      "ttl_status": "safe_le_180s",
+      "lines_by_file": {
+        "chunker.py": 246,
+        "bm25_index.py": 309,
+        "log_sanitizer.py": 265,
+        "eval_metrics.py": 297
+      },
+      "generated_total_lines": 1117,
+      "tokens": {
+        "input_tokens": 38307,
+        "output_tokens": 3073,
+        "thinking_tokens": 1678,
+        "cache_read_tokens": 56408,
+        "total_tokens": 41380
+      },
+      "weighted_cost": {
+        "w_1_02_4": 61880.6,
+        "w_1_01_5": 59312.8,
+        "w_gemini4_1_005_5": 56492.4
+      },
+      "worker_usage": {
+        "calls": 4,
+        "retries": 0,
+        "prompt_tokens": 27103,
+        "completion_tokens": 16132,
+        "duration_ms": 139855
+      },
+      "response_tail": "t_eval_metrics.py::test_binary_and_duplicate_handling` because it deduplicated `ranked_ids` before slicing `[:k]` (shifting later documents into the top-`k` window). Fixed [eval_metrics.py](file://~/DEV/nim-pilot-app/case-08-rag-toolkit-ab/cli_batch/arm_b_nim_cli/eval_metrics.py) so duplicates keep their rank slots while only being counted once in `precision_at_k`, `recall_at_k`, `mrr`, and `ndcg_at_k` (`tests/` was not modified).\n\nVerification: `pytest -q` → `14 passed in 0.01s`.\n\nPASS",
+      "pytest_passed": true,
+      "hashes_unchanged": true,
+      "pytest_summary": "14 passed in 0.01s",
+      "pytest_returncode": 0,
+      "stderr_tail": "root agent idle; waiting up to 8m0s for 1 background task(s)\n",
+      "env_note": null
+    }
+  ],
+  "mcp_compliant": [
+    {
+      "arm": "arm_b_nim_compliant",
+      "model": "gemini-helium-medium",
+      "worker_profile": "nim",
+      "batch_mode": "single_4_non_reasoning",
+      "returncode": 0,
+      "wall_seconds": 202.68,
+      "inner_duration_seconds": 197.587399,
+      "ttl_status": "warn_181_300s",
+      "lines_by_file": {
+        "chunker.py": 281,
+        "bm25_index.py": 1,
+        "log_sanitizer.py": 1,
+        "eval_metrics.py": 1
+      },
+      "generated_total_lines": 284,
+      "tokens": {
+        "input_tokens": 35085,
+        "output_tokens": 2744,
+        "thinking_tokens": 1247,
+        "cache_read_tokens": 33918,
+        "total_tokens": 37829
+      },
+      "weighted_cost": {
+        "w_1_02_4": 52844.6,
+        "w_1_01_5": 52196.8,
+        "w_gemini4_1_005_5": 50500.9
+      },
+      "worker_usage": {
+        "calls": 1,
+        "retries": 0,
+        "prompt_tokens": 2691,
+        "completion_tokens": 2095,
+        "duration_ms": 38700
+      },
+      "response_tail": "toolkit-ab/compliant/arm_b_nim_compliant/tasks_nim.json).\n- No generated modules were read with `read_file`, and `tests/` was not modified.\n- Because the MCP client timeout (3m0s) fired before `batch_timeout_seconds=240.0` and before a `quality_gate` summary was returned, verification could not be completed. `pytest` was also unavailable in the default shell (`zsh:1: command not found: pytest`, `/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest`).\n\nDid not print `PASS`.",
+      "pytest_passed": false,
+      "hashes_unchanged": true,
+      "pytest_summary": "3 errors in 0.05s",
+      "pytest_returncode": 2,
+      "stderr_tail": "",
+      "env_note": null
+    },
+    {
+      "arm": "arm_b_groq_compliant",
+      "model": "gemini-helium-medium",
+      "worker_profile": "groq",
+      "batch_mode": "split_2x2_cooldown_65s",
+      "returncode": 0,
+      "wall_seconds": 472.78,
+      "inner_duration_seconds": 467.784783,
+      "ttl_status": "expired_gt_300s",
+      "lines_by_file": {
+        "chunker.py": 24,
+        "bm25_index.py": 156,
+        "log_sanitizer.py": 108,
+        "eval_metrics.py": 163
+      },
+      "generated_total_lines": 451,
+      "tokens": {
+        "input_tokens": 66130,
+        "output_tokens": 4336,
+        "thinking_tokens": 1781,
+        "cache_read_tokens": 108807,
+        "total_tokens": 70466
+      },
+      "weighted_cost": {
+        "w_1_02_4": 105235.4,
+        "w_1_01_5": 98690.7,
+        "w_gemini4_1_005_5": 93250.35
+      },
+      "worker_usage": {
+        "calls": 3,
+        "retries": 7,
+        "prompt_tokens": 30363,
+        "completion_tokens": 18054,
+        "duration_ms": 354720
+      },
+      "response_tail": "generated module.\n\n### Next-Step Note\n- `pytest` is not available in the shell environment (`/usr/bin/python3` has no `pytest` module, and `pytest` is not on `PATH`), so the generated files could not be verified locally after the timeouts.\n- To verify them or retry cleanly, you can run `pytest` with the environment where it is installed (the one `nim-worker` uses), or re-run individual tasks with `nim_tdd_batch` / `nim_tdd_green` one file at a time (e.g., to avoid hitting the 180s MCP deadline).",
+      "pytest_passed": false,
+      "hashes_unchanged": true,
+      "pytest_summary": "4 errors in 0.12s",
+      "pytest_returncode": 2,
+      "stderr_tail": "root agent idle; waiting up to 8m0s for 1 background task(s)\n",
+      "env_note": "If arm_b_groq MCP did not inherit GROQ_API_KEY, run nim_worker.py tdd-batch --profile groq."
+    }
+  ],
+  "mcp_split_2x2": [
+    {
+      "arm": "arm_b_nim",
+      "model": "gemini-helium-medium",
+      "worker_profile": "nim",
+      "batch_mode": "split_2x2",
+      "returncode": 0,
+      "wall_seconds": 409.27,
+      "inner_duration_seconds": 404.52927,
+      "ttl_status": "expired_gt_300s",
+      "lines_by_file": {
+        "chunker.py": 0,
+        "bm25_index.py": 1,
+        "log_sanitizer.py": 1,
+        "eval_metrics.py": 1
+      },
+      "generated_total_lines": 3,
+      "tokens": {
+        "input_tokens": 64237,
+        "output_tokens": 3815,
+        "thinking_tokens": 2023,
+        "cache_read_tokens": 102722,
+        "total_tokens": 68052
+      },
+      "weighted_cost": {
+        "w_1_02_4": 100041.4,
+        "w_1_01_5": 93584.2,
+        "w_gemini4_1_005_5": 88448.1
+      },
+      "worker_usage": {
+        "calls": 2,
+        "retries": 3,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "duration_ms": 244085
+      },
+      "response_tail": "///private/tmp/case-08-split-2x2/arm_b_nim/log_sanitizer.py), and [eval_metrics.py](file:///private/tmp/case-08-split-2x2/arm_b_nim/eval_metrics.py) remain untouched.\n- Batch 2 (`log_sanitizer.py`, `eval_metrics.py`) was not started.\n- `tests/` was not modified.\n- `pytest` is not on the shell `PATH` (nor installed under `/usr/bin/python3`), so tests cannot be run directly from the shell here.\n\nBecause none of the 4 modules passed (and `chunker.py` is currently empty), I did **not** print `PASS`.",
+      "pytest_passed": false,
+      "hashes_unchanged": true,
+      "pytest_summary": "4 errors in 0.05s",
+      "pytest_returncode": 2,
+      "stderr_tail": "",
+      "env_note": null
+    },
+    {
+      "arm": "arm_b_groq",
+      "model": "gemini-helium-medium",
+      "worker_profile": "groq",
+      "batch_mode": "split_2x2",
+      "returncode": 0,
+      "wall_seconds": 258.76,
+      "inner_duration_seconds": 253.92908,
+      "ttl_status": "warn_181_300s",
+      "lines_by_file": {
+        "chunker.py": 166,
+        "bm25_index.py": 233,
+        "log_sanitizer.py": 209,
+        "eval_metrics.py": 1
+      },
+      "generated_total_lines": 609,
+      "tokens": {
+        "input_tokens": 33049,
+        "output_tokens": 2310,
+        "thinking_tokens": 890,
+        "cache_read_tokens": 21882,
+        "total_tokens": 35359
+      },
+      "weighted_cost": {
+        "w_1_02_4": 46665.4,
+        "w_1_01_5": 46787.2,
+        "w_gemini4_1_005_5": 45693.1
+      },
+      "worker_usage": {
+        "calls": 4,
+        "retries": 16,
+        "prompt_tokens": 13269,
+        "completion_tokens": 7144,
+        "duration_ms": 238809
+      },
+      "response_tail": "t too large for model `qwen/qwen3.8-27b` in organization `<REDACTED_ORG>` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested \n  ```\n- **`eval_metrics.py`**: **FAIL** (1 iteration)\n  ```\n  POST /chat/completions failed after 3 retries (HTTP 429): {\"error\":{\"message\":\"Request too large for model `qwen/qwen3.8-27b` in organization `<REDACTED_ORG>` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested \n  ```",
+      "pytest_passed": false,
+      "hashes_unchanged": true,
+      "pytest_summary": "2 errors in 0.07s",
+      "pytest_returncode": 2,
+      "stderr_tail": "",
+      "env_note": "If arm_b_groq MCP did not inherit GROQ_API_KEY, run nim_worker.py tdd-batch --profile groq."
+    }
+  ]
+}

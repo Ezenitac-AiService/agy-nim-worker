@@ -43,11 +43,8 @@ def test_stubs_have_no_cross_module_imports() -> None:
 
 def test_task_batch_json_schema_matches_run_tdd_batch() -> None:
     for name in ("tasks_nim.json", "tasks_groq.json"):
-        data = json.loads((FIXTURE_DIR / name).read_text(encoding="utf-8"))
-        assert isinstance(data, dict)
-        assert data.get("batch_timeout_seconds") == 180.0
-        tasks = data.get("tasks")
-        assert isinstance(tasks, list) and len(tasks) == 4
+        tasks = json.loads((FIXTURE_DIR / name).read_text(encoding="utf-8"))
+        assert isinstance(tasks, list) and len(tasks) == 4, f"{name} must be a bare JSON array for CLI tdd-batch"
         targets = set()
         for task in tasks:
             missing = REQUIRED_TASK_KEYS - set(task.keys())
