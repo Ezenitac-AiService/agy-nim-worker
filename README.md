@@ -113,7 +113,7 @@ agy mcp list
 > **중요 실측 대조 & 보안 경계 (`010`)**
 > - **독립 배치(`case-06-batch-ab`)**: `-31.68%` 가중 비용 절감 (`70.19s`).
 > - **강결합 웹앱(`case-07-board-ab`, `gemini-helium-medium`)**: 순차 `nim_ask` 왕복 및 5분 캐시 TTL 초과(`403.74s` vs `40.72s`)로 **`+13.59% ~ +24.10%` 비용 역전**(9.9배 느림).
-> - **독립 4모듈 RAG 툴킷(`case-08-rag-toolkit-ab`, `gemini-helium-medium`)**: **판정 보류(`Inconclusive`)** — NIM `chunker.py` 1회차 PASS(`38.7s`, 281줄) 후 MCP 3분 타임아웃, Groq `qwen3.8-27b` `OTPM 1,000` 제한, `gpt-oss-20b` `max_tokens_cap=2048` 추론 절단으로 우열 판정 보류 ([상세](docs/RAG_TOOLKIT_AB_REPORT.md)).
+> - **독립 4모듈 RAG 툴킷(`case-08-rag-toolkit-ab`, `gemini-helium-medium`)**: **Skill CLI `tdd-batch` (`nim`, `non-reasoning`) 14/14 PASS (`164.00s <= 180s`, 1,117줄) — 가중 비용 `-57.45% ~ -61.30%` 절감 (`Go`)**; `team_gpu`(`gemma4`) 12/14 PASS (`370.94s`, 워커 생성 트래픽 0바이트) ([상세](docs/RAG_TOOLKIT_AB_REPORT.md)).
 > - **보안 경계**: `local`/`team_gpu`는 **워커 생성 트래픽 0바이트(프론티어·테스트·명세는 별도)**를 의미하며, 프론티어 에이전트의 파일 읽기 차단을 OS 수준으로 강제하지 않습니다.
 > - 상세 정본: [docs/BOARD_AB_AND_PRIVACY_REALITY.md](docs/BOARD_AB_AND_PRIVACY_REALITY.md)
 
